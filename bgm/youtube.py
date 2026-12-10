@@ -16,6 +16,8 @@ CHANNEL_ID = re.compile(r"UC[A-Za-z0-9_-]{22}\Z")
 VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}\Z")
 RETRYABLE = {408, 429, 500, 502, 503, 504}
 CHUNK = 8*1024*1024
+BGM_SCOPES = ("https://www.googleapis.com/auth/youtube.force-ssl",
+              "https://www.googleapis.com/auth/yt-analytics.readonly")
 
 
 class APIError(RuntimeError):
@@ -57,10 +59,22 @@ def call(session, method, url, *, operation, expected=(200,), retry=True, **kwar
 
 
 class YouTube:
-    def __init__(self, session, expected, excluded):
-        if not CHANNEL_ID.fullmatch(expected) or not CHANNEL_ID.fullmatch(excluded) or expected == excluded:
-            raise ValueError("Set two distinct, valid BGM and excluded investment channel IDs")
+    def __init__(self, session, expected, excluded, *, handle=None):
         self.session = session
+        if not CHANNEL_ID.fullmatch(excluded):
+            raise ValueError("Set a valid excluded investment channel ID")
+        if expected and (not CHANNEL_ID.fullmatch(expected) or expected == excluded):
+            raise ValueError("Set two distinct, valid BGM and excluded investment channel IDs")
+        if handle:
+            rows = self.data("GET", "channels", params={"part": "id", "forHandle": handle})["items"]
+            if len(rows) != 1:
+                raise ValueError("The configured BGM handle did not resolve to exactly one channel")
+            resolved = rows[0]["id"]
+            if not CHANNEL_ID.fullmatch(resolved) or resolved == excluded or (expected and expected != resolved):
+                raise ValueError("The configured BGM handle does not match the permitted channel ID")
+            expected = resolved
+        if not expected:
+            raise ValueError("Missing dedicated BGM channel identity")
         self.expected = expected
         items = self.data("GET", "channels", params={"part": "snippet,contentDetails,statistics", "mine": "true"})["items"]
         if [item["id"] for item in items] != [expected]:
@@ -68,7 +82,7 @@ class YouTube:
         self.channel = items[0]
 
     @classmethod
-    def from_env(cls):
+    def from_env(cls, *, handle=None):
         expected = os.environ.get("BGM_CHANNEL_ID", "")
         excluded = os.environ.get("BGM_EXCLUDED_CHANNEL_ID", "")
         keys = ("BGM_OAUTH_CLIENT_ID", "BGM_OAUTH_CLIENT_SECRET", "BGM_OAUTH_REFRESH_TOKEN")
@@ -78,8 +92,11 @@ class YouTube:
         response = call(session, "POST", "https://oauth2.googleapis.com/token", operation="refresh",
                         data={"client_id": os.environ[keys[0]], "client_secret": os.environ[keys[1]],
                               "refresh_token": os.environ[keys[2]], "grant_type": "refresh_token"})
-        session.headers["Authorization"] = "Bearer " + response.json()["access_token"]
-        return cls(session, expected, excluded)
+        token = response.json()
+        if handle and not set(BGM_SCOPES).issubset(token.get("scope", "").split()):
+            raise ValueError("The OAuth grant must include the two BGM upload and Analytics scopes")
+        session.headers["Authorization"] = "Bearer " + token["access_token"]
+        return cls(session, expected, excluded, handle=handle)
 
     def data(self, method, path, retry=True, **kwargs):
         return call(self.session, method, f"{DATA}/{path}", operation=path,

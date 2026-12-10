@@ -6,60 +6,90 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Private proof, production, weekly analytics, or cancel pending publication'
+        description: 'Verify privately, approve a reviewed proof, or run another operation'
         required: true
         type: choice
-        options: [verify, produce, weekly, pause]
+        default: verify
+        options: [verify, approve, check, setup, produce, weekly, pause]
+      proof_reviewed:
+        description: 'I watched the private proof in YouTube Studio and checked rights and disclosure (approve only)'
+        type: boolean
+        default: false
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: bgm-live
+  group: bgm-live-5am-studio
   cancel-in-progress: false
 
 jobs:
   operate:
-    # Skip before allocating a runner in a fork, on private visibility, or on a feature branch.
     if: >-
       github.repository == 'growth1invest-bot/piano-bgm-maker' &&
       github.ref == 'refs/heads/main' &&
       toJSON(github.event.repository.private) == 'false' &&
       ((vars.BGM_ENABLED == 'true' && inputs.mode != 'pause') ||
-      (github.event_name == 'workflow_dispatch' && inputs.mode == 'verify') ||
-      (github.event_name == 'workflow_dispatch' && inputs.mode == 'pause' && vars.BGM_ENABLED != 'true'))
+      (github.event_name == 'workflow_dispatch' &&
+      (contains(fromJSON('["setup","check","verify","pause"]'), inputs.mode) ||
+      (inputs.mode == 'approve' && inputs.proof_reviewed))))
     runs-on: ubuntu-24.04
+    environment: 5am-studio
     timeout-minutes: 45
+    permissions:
+      contents: write
     env:
+      BGM_PROFILE: 5am-studio
       BGM_MODE: ${{ inputs.mode || (github.event.schedule == '23 5 * * 0' && 'weekly' || 'produce') }}
     steps:
-      - name: Confirm public GitHub-hosted runner eligibility
+      - name: Check repository and publication switches
+        id: gate
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .visibility)" = public
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: '3.12'
-      - name: Install runtime
-        run: python -m pip install -r requirements-bgm.txt
-      - name: Install media tools and verify source
-        if: env.BGM_MODE == 'produce' || env.BGM_MODE == 'verify'
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fluidsynth p7zip-full fonts-dejavu-core
-          scripts/fetch_bgm_soundfont.sh "$RUNNER_TEMP/bgm-assets"
-      - name: Check out the encrypted operations state
+          REPOSITORY_ENABLED: ${{ vars.BGM_ENABLED }}
+          CHANNEL_ENABLED: ${{ vars.BGM_CHANNEL_ENABLED }}
         shell: bash
         run: |
           set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .visibility)" = public
+          case "$BGM_MODE" in
+            setup)
+              printf '%s\n' '[Open the browser setup guide](https://github.com/growth1invest-bot/piano-bgm-maker#iphoneipad-での初回セットアップ)' >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            weekly|produce)
+              if [[ "$REPOSITORY_ENABLED" == true && "$CHANNEL_ENABLED" == true ]]; then
+                echo 'run=true' >> "$GITHUB_OUTPUT"
+              fi
+              ;;
+            pause)
+              if [[ "$REPOSITORY_ENABLED" != true || "$CHANNEL_ENABLED" != true ]]; then
+                echo 'run=true' >> "$GITHUB_OUTPUT"
+              fi
+              ;;
+            check|verify|approve) echo 'run=true' >> "$GITHUB_OUTPUT" ;;
+            *) exit 1 ;;
+          esac
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        if: steps.gate.outputs.run == 'true'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        if: steps.gate.outputs.run == 'true'
+        with:
+          python-version: '3.12'
+      - name: Install runtime
+        if: steps.gate.outputs.run == 'true'
+        run: python -m pip install -r requirements-bgm.txt
+      - name: Check out the encrypted operations state
+        if: steps.gate.outputs.run == 'true' && env.BGM_MODE != 'check'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref=$(python -c 'from bgm.profile import active_profile; print(active_profile().state_ref)')
           set +e
-          git ls-remote --exit-code origin refs/heads/bgm-operations-state >/dev/null
+          git ls-remote --exit-code origin "$ref" >/dev/null
           result=$?
           set -e
           case "$result" in
-            0) git fetch --depth 1 origin refs/heads/bgm-operations-state
+            0) git fetch --depth 1 origin "$ref"
                git worktree add --detach "$RUNNER_TEMP/bgm-state" FETCH_HEAD
                test -s "$RUNNER_TEMP/bgm-state/state.enc" ;;
             2) test "$BGM_MODE" = verify
@@ -69,15 +99,24 @@ jobs:
           esac
           git config --local user.name 'github-actions[bot]'
           git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - name: Install media tools and verify source
+        if: steps.gate.outputs.run == 'true' && (env.BGM_MODE == 'produce' || env.BGM_MODE == 'verify')
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fluidsynth p7zip-full fonts-dejavu-core
+          scripts/fetch_bgm_soundfont.sh "$RUNNER_TEMP/bgm-assets"
       - name: Run dedicated channel operation
+        if: steps.gate.outputs.run == 'true'
         env:
-          BGM_STATE_KEY: ${{ secrets.BGM_STATE_KEY }}
-          BGM_OAUTH_CLIENT_ID: ${{ secrets.BGM_OAUTH_CLIENT_ID }}
-          BGM_OAUTH_CLIENT_SECRET: ${{ secrets.BGM_OAUTH_CLIENT_SECRET }}
-          BGM_OAUTH_REFRESH_TOKEN: ${{ secrets.BGM_OAUTH_REFRESH_TOKEN }}
+          BGM_STATE_KEY: ${{ secrets.BGM_CHANNEL_STATE_KEY }}
+          BGM_STATE_KEY_SOURCE: ${{ secrets.BGM_CHANNEL_STATE_KEY_SOURCE }}
+          BGM_OAUTH_MODE: ${{ vars.BGM_CHANNEL_OAUTH_MODE }}
+          BGM_OAUTH_CLIENT_ID: ${{ vars.BGM_CHANNEL_CLIENT_ID }}
+          BGM_OAUTH_CLIENT_SECRET: ${{ secrets.BGM_CHANNEL_CLIENT_SECRET }}
+          BGM_OAUTH_REFRESH_TOKEN: ${{ secrets.BGM_CHANNEL_REFRESH_TOKEN }}
           BGM_CHANNEL_ID: ${{ vars.BGM_CHANNEL_ID }}
-          BGM_EXCLUDED_CHANNEL_ID: ${{ vars.BGM_EXCLUDED_CHANNEL_ID }}
-          BGM_PRIVATE_VERIFIED_ID: ${{ vars.BGM_PRIVATE_VERIFIED_ID }}
+          BGM_EXCLUDED_CHANNEL_ID: ${{ vars.BGM_CHANNEL_EXCLUDED_ID }}
+          BGM_PROOF_REVIEWED: ${{ inputs.proof_reviewed }}
         run: |
           python -m bgm.operations "$BGM_MODE" --remote \
             --state "$RUNNER_TEMP/bgm-state/state.enc" --work "$RUNNER_TEMP/bgm-build" \

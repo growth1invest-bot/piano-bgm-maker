@@ -6,6 +6,7 @@ on:
       - 'tests/**'
       - 'requirements-bgm.txt'
       - 'scripts/fetch_bgm_soundfont.sh'
+      - 'scripts/configure_bgm_oauth.py'
       - '.github/workflows/bgm-*.yml'
   workflow_dispatch:
 
