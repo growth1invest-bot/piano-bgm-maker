@@ -1,0 +1,79 @@
+name: 5AM STUDIO operations
+on:
+  schedule:
+    - cron: '17 6 * * 1,2,4,5,6'
+    - cron: '23 5 * * 0'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Private proof, production, weekly analytics, or cancel pending publication'
+        required: true
+        type: choice
+        options: [verify, produce, weekly, pause]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bgm-live
+  cancel-in-progress: false
+
+jobs:
+  operate:
+    # Skip before allocating a runner in a fork, on private visibility, or on a feature branch.
+    if: >-
+      github.repository == 'growth1invest-bot/piano-bgm-maker' &&
+      github.ref == 'refs/heads/main' &&
+      toJSON(github.event.repository.private) == 'false' &&
+      ((vars.BGM_ENABLED == 'true' && inputs.mode != 'pause') ||
+      (github.event_name == 'workflow_dispatch' && inputs.mode == 'verify') ||
+      (github.event_name == 'workflow_dispatch' && inputs.mode == 'pause' && vars.BGM_ENABLED != 'true'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      BGM_MODE: ${{ inputs.mode || (github.event.schedule == '23 5 * * 0' && 'weekly' || 'produce') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install runtime
+        run: python -m pip install -r requirements-bgm.txt
+      - name: Install media tools and verify source
+        if: env.BGM_MODE == 'produce' || env.BGM_MODE == 'verify'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fluidsynth p7zip-full fonts-dejavu-core
+          scripts/fetch_bgm_soundfont.sh "$RUNNER_TEMP/bgm-assets"
+      - name: Check out the encrypted operations state
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          git ls-remote --exit-code origin refs/heads/bgm-operations-state >/dev/null
+          result=$?
+          set -e
+          case "$result" in
+            0) git fetch --depth 1 origin refs/heads/bgm-operations-state
+               git worktree add --detach "$RUNNER_TEMP/bgm-state" FETCH_HEAD
+               test -s "$RUNNER_TEMP/bgm-state/state.enc" ;;
+            2) test "$BGM_MODE" = verify
+               git worktree add --detach "$RUNNER_TEMP/bgm-state" HEAD
+               git -C "$RUNNER_TEMP/bgm-state" read-tree --empty ;;
+            *) exit "$result" ;;
+          esac
+          git config --local user.name 'github-actions[bot]'
+          git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - name: Run dedicated channel operation
+        env:
+          BGM_STATE_KEY: ${{ secrets.BGM_STATE_KEY }}
+          BGM_OAUTH_CLIENT_ID: ${{ secrets.BGM_OAUTH_CLIENT_ID }}
+          BGM_OAUTH_CLIENT_SECRET: ${{ secrets.BGM_OAUTH_CLIENT_SECRET }}
+          BGM_OAUTH_REFRESH_TOKEN: ${{ secrets.BGM_OAUTH_REFRESH_TOKEN }}
+          BGM_CHANNEL_ID: ${{ vars.BGM_CHANNEL_ID }}
+          BGM_EXCLUDED_CHANNEL_ID: ${{ vars.BGM_EXCLUDED_CHANNEL_ID }}
+          BGM_PRIVATE_VERIFIED_ID: ${{ vars.BGM_PRIVATE_VERIFIED_ID }}
+        run: |
+          python -m bgm.operations "$BGM_MODE" --remote \
+            --state "$RUNNER_TEMP/bgm-state/state.enc" --work "$RUNNER_TEMP/bgm-build" \
+            --bank "$RUNNER_TEMP/bgm-assets/UprightPianoKW-20220221.sf2"

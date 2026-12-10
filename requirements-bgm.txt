@@ -1,0 +1,5 @@
+cryptography>=44,<52
+mido==1.3.3
+numpy>=1.26,<3
+Pillow>=10,<14
+requests>=2.32.4,<3
