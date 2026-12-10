@@ -8,10 +8,11 @@ from cryptography.fernet import Fernet
 
 
 class State:
-    def __init__(self, path, key, remote=False):
+    def __init__(self, path, key, remote=False, remote_ref="refs/heads/bgm-operations-state"):
         self.path = Path(path)
         self.cipher = Fernet(key.encode())
         self.remote = remote
+        self.remote_ref = remote_ref
         self.data = (json.loads(self.cipher.decrypt(self.path.read_bytes()))
                      if self.path.exists() else
                      {"version": 1, "jobs": {}, "analytics": {}, "production_reservations": {}})
@@ -37,7 +38,7 @@ class State:
         git("add", "--", path.name)
         tree = git("write-tree")
         commit = git("commit-tree", tree, stdin="Encrypted BGM operations state\n")
-        key = "refs/heads/bgm-operations-state"
+        key = self.remote_ref
         old = git("rev-parse", "HEAD")
         expected = "" if git("log", "-1", "--format=%s", old) != "Encrypted BGM operations state" else old
         git("push", f"--force-with-lease={key}:{expected}", "origin", f"{commit}:{key}")

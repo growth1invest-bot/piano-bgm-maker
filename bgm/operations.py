@@ -11,8 +11,9 @@ from .analytics import collect
 from .art import fingerprint, scene, thumbnail
 from .editorial import THEMES, choose_duration, choose_theme, plan
 from .media import render
+from .profile import REPO, active_profile
 from .state import State
-from .youtube import YouTube
+from .youtube import VIDEO_ID, YouTube
 
 DAYS = {0, 1, 3, 4, 5}  # Monday, Tuesday, Thursday, Friday and Saturday.
 PUBLISH_HOUR = 10  # 19:00 JST.
@@ -56,16 +57,57 @@ def reserve(state, now, run_key):
     return True
 
 
+def check_proof(yt, video_id):
+    if not video_id or not VIDEO_ID.fullmatch(video_id):
+        raise RuntimeError("A valid private proof is required")
+    status = yt.video(video_id)["status"]
+    if (status.get("privacyStatus") != "private" or status.get("publishAt")
+            or status.get("uploadStatus") != "processed"
+            or status.get("containsSyntheticMedia") is not True):
+        raise RuntimeError("Private proof is no longer processed, private and disclosed")
+
+
 def initial_gate(state, yt):
     initial = state.data.get("private_video_id")
-    approved = os.environ.get("BGM_PRIVATE_VERIFIED_ID")
-    if not initial or approved != initial:
+    approved = state.data.get("private_proof_approval") or {}
+    if not initial or not (approved.get("video_id") == initial and approved.get("channel_id") == yt.expected
+                           or os.environ.get("BGM_PRIVATE_VERIFIED_ID") == initial):
         raise RuntimeError("Private proof has not been verified in YouTube Studio")
-    video = yt.video(initial)
-    if (video["status"].get("privacyStatus") != "private" or video["status"].get("publishAt")
-            or video["status"].get("uploadStatus") != "processed"
-            or video["status"].get("containsSyntheticMedia") is not True):
-        raise RuntimeError("Private proof is no longer processed, private and disclosed")
+    check_proof(yt, initial)
+
+
+def proof_links(yt, video_id):
+    check_proof(yt, video_id)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as out:
+            out.write("### 初回動画の試聴と承認\n\n")
+            out.write(f"1. [YouTube Studio で非公開動画を試聴](https://studio.youtube.com/video/{video_id}/edit) "
+                      "して、音声・映像・サムネイル・権利チェック・合成開示を確認します。\n")
+            out.write(f"2. [同じワークフロー](https://github.com/{REPO}/actions/workflows/bgm-operations.yml) "
+                      "を開き、`Run workflow → approve` を選び、試聴済みのチェックを入れます。"
+                      "この承認だけで予約・公開は始まりません。\n")
+    summarize("Private proof is ready for owner review in the workflow summary.")
+
+
+def approve_proof(state, yt, now):
+    video_id = state.data.get("private_video_id")
+    if not video_id:
+        raise RuntimeError("Run verify and review its private proof first")
+    jobs = state.data["jobs"].values()
+    if not any(job.get("mode") == "verify" and job.get("stage") == "verified"
+               and job.get("video_id") == video_id and job.get("thumbnail_set")
+               and job.get("quality", {}).get("passed") is True for job in jobs):
+        raise RuntimeError("Private proof did not complete the quality and thumbnail checks")
+    check_proof(yt, video_id)
+    saved = state.data.get("private_proof_approval")
+    if not saved or saved.get("video_id") != video_id or saved.get("channel_id") != yt.expected:
+        state.data["private_proof_approval"] = {
+            "video_id": video_id, "channel_id": yt.expected, "approved_at": now.isoformat(),
+            "actor": os.environ.get("GITHUB_ACTOR"),
+        }
+        state.save()
+    summarize("The first private video was approved. Publication switches were left unchanged.")
 
 
 def job_to_run(state, operation, now):
@@ -130,6 +172,9 @@ def produce(state, yt, operation, now, work, bank):
         reconcile_publications(state, yt, now)
     job = job_to_run(state, operation, now)
     if job is None:
+        if operation == "verify" and state.data.get("private_video_id"):
+            proof_links(yt, state.data["private_video_id"])
+            return
         summarize("No new production slot. The proof, daily slot or rolling 30-day cap is already accounted for.")
         return
     run_key = os.environ.get("GITHUB_RUN_ID", now.isoformat())+"."+os.environ.get("GITHUB_RUN_ATTEMPT", "1")
@@ -184,7 +229,7 @@ def produce(state, yt, operation, now, work, bank):
         job["stage"] = "verified"
         state.data["private_video_id"] = video_id
         state.save()
-        summarize("Private verification video processed successfully. The owner can find it in YouTube Studio.")
+        proof_links(yt, video_id)
         return
     if not job.get("playlist_id"):
         job["playlist_id"] = yt.add_to_playlist(video_id, f"5AM STUDIO | {THEMES[job['theme']][1]}")
@@ -249,7 +294,7 @@ def pause(state, yt, now):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=("demo", "verify", "produce", "weekly", "pause", "show"))
+    parser.add_argument("mode", choices=("demo", "check", "verify", "approve", "produce", "weekly", "pause", "show"))
     parser.add_argument("--work", type=Path, default=Path(".bgm-build"))
     parser.add_argument("--bank", type=Path)
     parser.add_argument("--state", type=Path)
@@ -266,13 +311,28 @@ def main():
                         demo_seconds=args.demo_seconds)
         print(json.dumps(result["quality"], ensure_ascii=False))
         return
-    state = State(args.state, os.environ["BGM_STATE_KEY"], remote=args.remote)
+    profile = active_profile()
+    if args.mode == "approve" and os.environ.get("BGM_PROOF_REVIEWED") != "true":
+        raise RuntimeError("Explicitly confirm the private Studio review before recording approval")
+    if args.mode != "show":
+        yt = YouTube.from_env(handle=profile.handle if profile else None)
+        if args.mode == "check":
+            summarize("OAuth is authorized for the intended BGM channel. No video was created.")
+            return
+    key = profile.state_key(os.environ) if profile else os.environ["BGM_STATE_KEY"]
+    state = State(args.state, key, remote=args.remote,
+                  **({"remote_ref": profile.state_ref} if profile else {}))
     if args.mode == "show":
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            raise RuntimeError("Encrypted state must only be read locally")
         print(json.dumps(state.data, indent=2, ensure_ascii=False))
         return
-    yt = YouTube.from_env()
+    if profile:
+        profile.bind(state, yt)
     now = datetime.now(timezone.utc)
-    if args.mode == "weekly":
+    if args.mode == "approve":
+        approve_proof(state, yt, now)
+    elif args.mode == "weekly":
         weekly(state, yt, now)
     elif args.mode == "pause":
         pause(state, yt, now)
