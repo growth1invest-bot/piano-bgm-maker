@@ -109,7 +109,8 @@ def render(plan, build, bank, history=(), demo_seconds=None):
                     f"afade=t=in:d=0.4,afade=t=out:st={duration-1.25}:d=1.25[a]")
         ffmpeg("-loglevel", "error", "-framerate", "12", "-i", prefix.with_suffix(".png"),
                *audio_inputs, "-filter_complex", filters, "-map", "0:v:0", "-map", "[a]", "-t", duration,
-               "-vf", "format=yuv420p,loop=loop=-1:size=1,setpts=N/(12*TB)", "-c:v", "libx264", "-preset", "ultrafast", "-threads", 4,
+               "-vf", ("format=yuv420p,loop=loop=-1:size=1,setpts=N/(12*TB),"
+                       f"fade=t=in:d=1.35:color=0x192233,fade=t=out:st={duration-0.75}:d=0.75:color=0x192233"), "-c:v", "libx264", "-preset", "ultrafast", "-threads", 4,
                "-g", 120, "-crf", 25, "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
                "-ar", "44100", "-ac", "2", "-fflags", "+bitexact", prefix.with_suffix(".mp4"))
         piano.unlink()
@@ -164,8 +165,11 @@ def validate(video, thumb, expected, chapters):
                         "-vf", "blackframe=amount=98:threshold=32", "-f", "null", "-")
         if "pblack:" in log or "frame=    0" in log:
             raise ValueError("Black or undecodable chapter image")
-    _, logs = ffmpeg("-xerror", "-i", video, "-vn", "-af", "silencedetect=n=-52dB:d=2.5,ebur128=peak=true",
-                     "-f", "null", "-")
+    _, logs = ffmpeg("-xerror", "-threads", "4", "-i", video,
+                     "-vf", "blackdetect=d=0.5:pix_th=0.1:pic_th=0.98",
+                     "-af", "silencedetect=n=-52dB:d=2.5,ebur128=peak=true", "-f", "null", "-")
+    if "black_start:" in logs:
+        raise ValueError("Unexpected black interval")
     summary = logs.rsplit("Summary:", 1)[-1]
     loudness = re.search(r"I:\s+(-?[0-9.]+) LUFS", summary)
     peak = re.search(r"Peak:\s+(-?[0-9.]+) dBFS", summary)

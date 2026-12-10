@@ -27,7 +27,7 @@ def choose_theme(records, rows, today):
         if scheduled and date.fromisoformat(scheduled[:10]) <= today-timedelta(days=18):
             result = rows.get(record.get("video_id"))
             if result and result["views"] >= 30:
-                stats[record["theme"]].append(result["watch_minutes"] / result["views"])
+                stats[record["theme"]].append(result["watch_minutes"])
     counts = {key: sum(r["theme"] == key for r in records) for key in THEMES}
     if any(len(v) < 3 for v in stats.values()) or sum(counts.values()) % 4 == 0:
         return min(THEMES, key=counts.get)
@@ -47,7 +47,7 @@ def choose_duration(records, rows, theme):
         counts[minutes] += 1
         result = rows.get(record.get("video_id"))
         if result and result["views"] >= 30:
-            stats[minutes].append(result["watch_minutes"] / result["views"])
+            stats[minutes].append(result["watch_minutes"])
     if any(len(v) < 3 for v in stats.values()) or sum(counts.values()) % 4 == 0:
         return min(candidates, key=counts.get)
     return max(candidates, key=lambda minutes: sorted(stats[minutes])[len(stats[minutes])//2])

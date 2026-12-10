@@ -33,6 +33,11 @@ jobs:
     env:
       BGM_MODE: ${{ inputs.mode || (github.event.schedule == '23 5 * * 0' && 'weekly' || 'produce') }}
     steps:
+      - name: Confirm public GitHub-hosted runner eligibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .visibility)" = public
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:

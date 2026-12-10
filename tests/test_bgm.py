@@ -1,4 +1,5 @@
 import json
+import subprocess
 import tempfile
 import unittest
 from datetime import datetime, timezone
@@ -10,7 +11,7 @@ import requests
 from cryptography.fernet import Fernet
 
 from bgm.analytics import collect
-from bgm.editorial import plan
+from bgm.editorial import choose_duration, plan
 from bgm.media import check_similarity
 from bgm.music import compose
 from bgm.operations import initial_gate, job_to_run, next_slot, reserve
@@ -174,6 +175,55 @@ class OperationsTest(unittest.TestCase):
         with patch.dict("os.environ", {"BGM_PRIVATE_VERIFIED_ID": VIDEO}):
             initial_gate(state, yt)
         yt.video.assert_called_once_with(VIDEO)
+
+    def test_remote_checkpoint_bootstrap_and_stale_writer(self):
+        def git(directory, *args):
+            return subprocess.run(["git", *args], cwd=directory, check=True,
+                                  capture_output=True, text=True).stdout.strip()
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            remote = root/"remote"
+            source = root/"source"
+            source.mkdir()
+            git(root, "init", "--bare", str(remote))
+            git(source, "init")
+            git(source, "config", "user.name", "Unit Test")
+            git(source, "config", "user.email", "test@example.com")
+            git(source, "remote", "add", "origin", str(remote))
+            (source/"code.txt").write_text("source files")
+            git(source, "add", "code.txt")
+            git(source, "commit", "-m", "source")
+            work, stale = root/"state-worktree", root/"stale-worktree"
+            git(source, "worktree", "add", "--detach", str(work), "HEAD")
+            git(source, "worktree", "add", "--detach", str(stale), "HEAD")
+            for copy in (work, stale):
+                git(copy, "read-tree", "--empty")
+            key = Fernet.generate_key().decode()
+            state = State(work/"state.enc", key, remote=True)
+            state.save()
+            old = git(remote, "rev-parse", "bgm-operations-state")
+            state.data["private_video_id"] = VIDEO
+            state.save()
+            new = git(remote, "rev-parse", "bgm-operations-state")
+            self.assertNotEqual(old, new)
+            self.assertEqual(git(remote, "ls-tree", "--name-only", new), "state.enc")
+            self.assertEqual(git(remote, "rev-list", "--count", new), "1")
+            with patch("bgm.state.subprocess.run", wraps=subprocess.run) as command:
+                with self.assertRaises(subprocess.CalledProcessError):
+                    State(stale/"state.enc", key, remote=True).save()
+                self.assertIn("--force-with-lease=refs/heads/bgm-operations-state:",
+                              command.call_args.args[0])
+            self.assertEqual(git(remote, "rev-parse", "bgm-operations-state"), new)
+
+    def test_duration_uses_comparable_watch_minutes_with_exploration(self):
+        records = [{"theme": "focus", "plan": {"minutes": minutes}, "video_id": f"{minutes}-{i}"}
+                   for minutes in (30, 40, 50) for i in range(3)]
+        rows = {row["video_id"]: {"views": 100, "watch_minutes": row["plan"]["minutes"]*5}
+                for row in records}
+        self.assertEqual(choose_duration(records[:-1], rows, "focus"), 50)
+        self.assertEqual(choose_duration(records, rows, "focus"), 50)
+        self.assertEqual(choose_duration([], {}, "focus"), 30)
 
     def test_missing_analytics_are_not_zero(self):
         yt = Mock(channel={})
