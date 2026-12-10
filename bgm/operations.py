@@ -100,9 +100,34 @@ def job_to_run(state, operation, now):
     return job
 
 
+
+def reconcile_publications(state, yt, now):
+    """Confirm actual visibility after the platform's scheduled transition."""
+    stalled = False
+    changed = False
+    for record in state.data["jobs"].values():
+        if record["stage"] != "scheduled" or record.get("public_confirmed_at"):
+            continue
+        if datetime.fromisoformat(record["publish_at"]) > now-timedelta(hours=1):
+            continue
+        status = yt.video(record["video_id"])["status"]
+        record["last_visibility_check"] = {"time": now.isoformat(),
+                                           "privacy": status.get("privacyStatus"),
+                                           "upload_status": status.get("uploadStatus")}
+        changed = True
+        if status.get("privacyStatus") == "public" and status.get("uploadStatus") == "processed":
+            record["public_confirmed_at"] = now.isoformat()
+        else:
+            stalled = True
+    if changed:
+        state.save()
+    if stalled:
+        raise RuntimeError("A scheduled video did not become public. Verify YouTube Studio and the API project audit.")
+
 def produce(state, yt, operation, now, work, bank):
     if operation == "produce":
         initial_gate(state, yt)
+        reconcile_publications(state, yt, now)
     job = job_to_run(state, operation, now)
     if job is None:
         summarize("No new production slot. The proof, daily slot or rolling 30-day cap is already accounted for.")
@@ -177,7 +202,8 @@ def produce(state, yt, operation, now, work, bank):
 
 
 def weekly(state, yt, now):
-    records = [job for job in state.data["jobs"].values() if job["stage"] == "scheduled"]
+    reconcile_publications(state, yt, now)
+    records = [job for job in state.data["jobs"].values() if job.get("public_confirmed_at")]
     snapshot = collect(yt, records, now, state.data["analytics"].get("first_14_days", {}))
     snapshot["production"] = {
         "render_seconds": sum(job.get("production_cost", {}).get("render_seconds", 0)

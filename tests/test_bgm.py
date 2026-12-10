@@ -14,7 +14,7 @@ from bgm.analytics import collect
 from bgm.editorial import choose_duration, plan
 from bgm.media import check_similarity
 from bgm.music import compose
-from bgm.operations import initial_gate, job_to_run, next_slot, reserve
+from bgm.operations import initial_gate, job_to_run, next_slot, reconcile_publications, reserve
 from bgm.state import State
 from bgm.youtube import YouTube
 
@@ -224,6 +224,20 @@ class OperationsTest(unittest.TestCase):
         self.assertEqual(choose_duration(records[:-1], rows, "focus"), 50)
         self.assertEqual(choose_duration(records, rows, "focus"), 40)
         self.assertEqual(choose_duration([], {}, "focus"), 30)
+
+    def test_delayed_platform_publication_is_recorded_and_stops_new_production(self):
+        job = {"video_id": VIDEO, "stage": "scheduled", "publish_at": "2026-12-09T10:00:00+00:00"}
+        state = Mock(data={"jobs": {"id": job}})
+        yt = Mock()
+        yt.video.return_value = video()
+        with self.assertRaisesRegex(RuntimeError, "did not become public"):
+            reconcile_publications(state, yt, NOW)
+        self.assertEqual(job["last_visibility_check"]["privacy"], "private")
+        self.assertNotIn("public_confirmed_at", job)
+        yt.video.return_value = video(privacy="public")
+        reconcile_publications(state, yt, NOW)
+        self.assertEqual(job["public_confirmed_at"], NOW.isoformat())
+        self.assertEqual(state.save.call_count, 2)
 
     def test_missing_analytics_are_not_zero(self):
         yt = Mock(channel={})
