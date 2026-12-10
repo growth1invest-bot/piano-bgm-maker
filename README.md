@@ -17,14 +17,14 @@ YouTube は量産的・反復的なコンテンツを収益化対象外として
 5AM STUDIO（`@5amstudio_music`）は開設済みです。Safari から以下を一度設定します。初回承認まで公開は停止し、承認後も公開スイッチは自動では変更されません。
 
 1. **YouTube** で5AM STUDIOに切り替え、長尺動画とカスタムサムネイルの利用資格を確認します。電話確認が求められた場合のみ完了します。次に既存の投資チャンネルに切り替えて `UC…` のIDを控え、5AM STUDIOに戻します。既存チャンネルのIDは投稿除外の照合にのみ使用します。BGM側のIDは `@5amstudio_music` から API で解決するため転記不要です。 [チャンネル切り替え](https://www.youtube.com/channel_switcher) · [電話確認](https://www.youtube.com/verify) · [チャンネルID](https://www.youtube.com/account_advanced)
-2. **Google Cloud** でBGM専用プロジェクトに YouTube Data API v3、YouTube Analytics API、YouTube Reporting API を有効にします。Google Auth Platform で同意画面を設定し、OAuth クライアントを **ウェブ アプリケーション** として作成します。承認済みのリダイレクト URI に `https://developers.google.com/oauthplayground` を入力します（末尾スラッシュなし）。Testing を使う場合は本人のGoogleアカウントをテストユーザーに追加します。YouTube スコープの更新トークンは通常7日で失効するため、継続運用時は本番状態とGoogleが求める審査を確認します。 [APIライブラリ](https://console.cloud.google.com/apis/library) · [Google Auth Platform](https://console.cloud.google.com/auth/overview) · [トークンの有効期限](https://developers.google.com/identity/protocols/oauth2#expiration)
+2. **Google Cloud** でBGM専用プロジェクトに YouTube Data API v3、YouTube Analytics API、YouTube Reporting API を有効にします。Google Auth Platform で同意画面を設定し、OAuth クライアントを **ウェブ アプリケーション** として作成し、作成画面でIDとシークレットを控えます。承認済みのリダイレクト URI に `https://developers.google.com/oauthplayground` を入力します（末尾スラッシュなし）。Testing を使う場合は本人のGoogleアカウントをテストユーザーに追加します。YouTube スコープの更新トークンは通常7日で失効するため、継続運用時は本番状態とGoogleが求める審査を確認します。 [APIライブラリ](https://console.cloud.google.com/apis/library) · [Google Auth Platform](https://console.cloud.google.com/auth/overview) · [トークンの有効期限](https://developers.google.com/identity/protocols/oauth2#expiration)
 3. **Google公式の OAuth Playground** を開きます。歯車で **OAuth flow: Server-side**、**Access type: Offline**、**Use your own OAuth credentials** を選び、今作成した Web クライアントIDとシークレットを入力します。Step 1 の **Input your own scopes** に次の2スコープを空白区切りで貼り付け、**Authorize APIs** を押します。チャンネル選択で **5AM STUDIO** を選んで両方の権限に同意し、戻ったら Step 2 の **Exchange authorization code for tokens** を押します。Step 2 の **Refresh token** だけを次の GitHub Secret に転記します。 [OAuth Playground](https://developers.google.com/oauthplayground/)
 
    ```text
    https://www.googleapis.com/auth/youtube.force-ssl https://www.googleapis.com/auth/yt-analytics.readonly
    ```
 
-4. **GitHub → Settings → Environments → 5am-studio** で以下を登録します。Environment が表示されない場合は Actions で `setup` を一度実行すると作成されます。設定でデプロイ元を `main` に制限できます。機密値は公式フォーム間でのみ転記し、チャット、URL、ログ、コミットには貼り付けないでください。 [Environments](https://github.com/growth1invest-bot/piano-bgm-maker/settings/environments) · [対象ワークフロー](https://github.com/growth1invest-bot/piano-bgm-maker/actions/workflows/bgm-operations.yml)
+4. **GitHub → Settings → Environments → 5am-studio** で以下を登録します。Environment が表示されない場合は Actions で `setup` を一度実行すると作成されます。デプロイ元には `Selected branches and tags → Add deployment branch or tag rule → main` を設定してから、認証情報を登録します。機密値は公式フォーム間でのみ転記し、チャット、URL、ログ、コミットには貼り付けないでください。 [Environments](https://github.com/growth1invest-bot/piano-bgm-maker/settings/environments) · [対象ワークフロー](https://github.com/growth1invest-bot/piano-bgm-maker/actions/workflows/bgm-operations.yml)
 
    | 登録場所 | 名前 | 値 |
    | --- | --- | --- |

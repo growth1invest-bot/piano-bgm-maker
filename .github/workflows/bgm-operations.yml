@@ -1,5 +1,8 @@
 name: 5AM STUDIO operations
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/bgm-operations.yml']
   schedule:
     - cron: '17 6 * * 1,2,4,5,6'
     - cron: '23 5 * * 0'
@@ -29,10 +32,12 @@ jobs:
       github.repository == 'growth1invest-bot/piano-bgm-maker' &&
       github.ref == 'refs/heads/main' &&
       toJSON(github.event.repository.private) == 'false' &&
-      ((vars.BGM_ENABLED == 'true' && inputs.mode != 'pause') ||
+      (github.event_name == 'push' ||
+      (github.event_name == 'schedule' && vars.BGM_ENABLED == 'true') ||
       (github.event_name == 'workflow_dispatch' &&
       (contains(fromJSON('["setup","check","verify","pause"]'), inputs.mode) ||
-      (inputs.mode == 'approve' && inputs.proof_reviewed))))
+      (inputs.mode == 'approve' && inputs.proof_reviewed) ||
+      (vars.BGM_ENABLED == 'true' && contains(fromJSON('["produce","weekly"]'), inputs.mode)))))
     runs-on: ubuntu-24.04
     environment: 5am-studio
     timeout-minutes: 45
@@ -40,7 +45,7 @@ jobs:
       contents: write
     env:
       BGM_PROFILE: 5am-studio
-      BGM_MODE: ${{ inputs.mode || (github.event.schedule == '23 5 * * 0' && 'weekly' || 'produce') }}
+      BGM_MODE: ${{ inputs.mode || (github.event_name == 'push' && 'setup') || (github.event.schedule == '23 5 * * 0' && 'weekly' || 'produce') }}
     steps:
       - name: Check repository and publication switches
         id: gate
