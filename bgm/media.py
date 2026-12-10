@@ -161,9 +161,11 @@ def validate(video, thumb, expected, chapters):
         image.verify()
     for chapter in chapters:
         when = (chapter["start"]+chapter["end"])/2
-        _, log = ffmpeg("-xerror", "-ss", when, "-i", video, "-an", "-frames:v", "1",
-                        "-vf", "blackframe=amount=98:threshold=32", "-f", "null", "-")
-        if "pblack:" in log or "frame=    0" in log:
+        progress, log = ffmpeg("-xerror", "-nostats", "-progress", "pipe:1", "-ss", when,
+                               "-i", video, "-an", "-frames:v", "1",
+                               "-vf", "blackframe=amount=98:threshold=32", "-f", "null", "-")
+        frames = re.findall(r"^frame=(\d+)$", progress, re.MULTILINE)
+        if "pblack:" in log or not frames or int(frames[-1]) != 1:
             raise ValueError("Black or undecodable chapter image")
     _, logs = ffmpeg("-xerror", "-threads", "4", "-i", video,
                      "-vf", "blackdetect=d=0.5:pix_th=0.1:pic_th=0.98",

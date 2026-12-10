@@ -219,10 +219,10 @@ class OperationsTest(unittest.TestCase):
     def test_duration_uses_comparable_watch_minutes_with_exploration(self):
         records = [{"theme": "focus", "plan": {"minutes": minutes}, "video_id": f"{minutes}-{i}"}
                    for minutes in (30, 40, 50) for i in range(3)]
-        rows = {row["video_id"]: {"views": 100, "watch_minutes": row["plan"]["minutes"]*5}
+        rows = {row["video_id"]: {"views": 100, "watch_minutes": 200 if row["plan"]["minutes"] == 40 else 100}
                 for row in records}
         self.assertEqual(choose_duration(records[:-1], rows, "focus"), 50)
-        self.assertEqual(choose_duration(records, rows, "focus"), 50)
+        self.assertEqual(choose_duration(records, rows, "focus"), 40)
         self.assertEqual(choose_duration([], {}, "focus"), 30)
 
     def test_missing_analytics_are_not_zero(self):
