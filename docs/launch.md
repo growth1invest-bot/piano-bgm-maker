@@ -4,7 +4,7 @@
 
 ## 1. GitHub Pages
 
-[Settings → Pages](https://github.com/growth1invest-bot/piano-bgm-maker/settings/pages) の **Build and deployment** で **Deploy from a branch → gh-pages → / (root)** を選び、Saveします。この公開ソースにはサイトの静的ファイルだけが入っています。カスタムドメインと有料プランは不要です。Pagesの公開設定はYouTubeの公開スイッチと独立しています。 [GitHub公式手順](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+GitHub Pagesは **gh-pages → / (root)** から公開済みです。公開設定を復旧する場合は [Settings → Pages](https://github.com/growth1invest-bot/piano-bgm-maker/settings/pages) の **Build and deployment** で **Deploy from a branch → gh-pages → / (root)** を選びます。この公開ソースにはサイトの静的ファイルだけが入っています。カスタムドメインと有料プランは不要です。Pagesの公開設定はYouTubeの公開スイッチと独立しています。 [GitHub公式手順](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
 | Googleの項目 | 入力値 |
 | --- | --- |
