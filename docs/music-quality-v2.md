@@ -26,6 +26,13 @@ Fabric の `improve_prompt` の段階分解と体系的な評価を、作曲・�
 
 米国は2026年時点で、一般的な米国内の1929・1930年刊行作品の最長95年の期間が満了しているが、外国起源の作品や未発行作品は個別判断が必要。日本とEUは原則著作者死後70年で、経過措置や例外は地域別に確認する。古いクラシックやラグタイムも、対象地域・原曲・版・MIDIが確認できた作品のみ将来の許可リストに追加する。ジャズのスタンダードや録音を包括的なパブリックドメインとは扱わない。今回の許可リストは空で、Cは既存の曲・版・MIDI・録音を使わない。著作権上利用できることと YouTube の独自性または収益化審査は別に確認する。 [文化庁](https://www.bunka.go.jp/seisaku/chosakuken/hokaisei/kantaiheiyo_chosakuken/) · [米国著作権局](https://www.copyright.gov/circs/circ15a.pdf) · [EU 指令](https://eur-lex.europa.eu/eli/dir/2006/116/oj/eng) · [YouTube収益化ポリシー](https://support.google.com/youtube/answer/1311392) · [権利と収益化](https://support.google.com/youtube/answer/2490020)
 
+### 調査した候補
+
+- **Satie『Gymnopédie No. 1』**。Mutopiaの入力データは1888年の作品と記載し、パブリックドメイン表記がある。底本はDover版で、入力者は新規の指使い等を除いたと説明している。次工程で初版のスキャンと照合し、対象地域と採用する具体的な版を記録する。 [Mutopia の版・権利表記](https://github.com/MutopiaProject/MutopiaProject/blob/master/ftp/SatieE/gymnopedie_1/gymnopedie_1.ly)
+- **Scott Joplin『Maple Leaf Rag』**。Mutopiaは1899年の原版複製を出典とし、入力者によるパブリックドメイン提供を明記する。ラグタイムの候補として、次工程で初版と対象地域を照合し、自作演奏を制作する。 [Mutopia の原版出典・権利表記](https://github.com/MutopiaProject/MutopiaProject/blob/master/ftp/JoplinS/maple/maple.ly)
+
+両曲は調査候補として記録した。Ver.2 の音源、MIDI、運営許可リストには含めていない。
+
 ## 採用と旧版の保全
 
 1. 90秒の3候補から所有者がA・B・Cまたは全部不合格を選ぶ。
