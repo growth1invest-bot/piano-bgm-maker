@@ -100,17 +100,18 @@ class ProfileAndApprovalTest(unittest.TestCase):
                 PROFILE.bind(reopened, Mock(expected=EXCLUDED))
 
     def test_approval_persists_checked_video_and_never_schedules(self):
-        job = {"video_id": VIDEO, "mode": "verify", "stage": "verified",
+        review = {"version": 2, "style": "ambient", "piano": "kawai"}
+        job = {"video_id": VIDEO, "mode": "verify", "stage": "verified", "music_profile": review,
                "quality": {"passed": True}, "thumbnail_set": True}
         state = Mock(data={"private_video_id": VIDEO, "jobs": {"proof": job}})
         yt = Mock(expected=BGM)
         yt.video.return_value = video()
         with patch.dict(os.environ, {}, clear=True):
-            with self.assertRaisesRegex(RuntimeError, "verified"):
-                initial_gate(state, yt)
-            approve_proof(state, yt, NOW)
-            initial_gate(state, yt)
-            approve_proof(state, yt, NOW)
+            with self.assertRaisesRegex(RuntimeError, "approved"):
+                initial_gate(state, yt, review)
+            approve_proof(state, yt, NOW, review)
+            initial_gate(state, yt, review)
+            approve_proof(state, yt, NOW, review)
         self.assertEqual(state.data["private_proof_approval"]["channel_id"], BGM)
         state.save.assert_called_once()
         yt.schedule.assert_not_called()
@@ -130,7 +131,7 @@ class ProfileAndApprovalTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             summary = Path(directory)/"summary.md"
             with patch.dict(os.environ, {**ENV, "GITHUB_STEP_SUMMARY": str(summary)}, clear=True):
-                proof_links(yt, VIDEO)
+                proof_links(yt, VIDEO, {})
             content = summary.read_text()
         self.assertIn(f"https://studio.youtube.com/video/{VIDEO}/edit", content)
         self.assertIn("Run workflow → approve", content)

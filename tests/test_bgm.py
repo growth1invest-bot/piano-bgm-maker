@@ -164,17 +164,15 @@ class OperationsTest(unittest.TestCase):
             self.assertIsNone(job_to_run(State(path, key), "produce", NOW))
             self.assertEqual(next_slot(NOW, [job]).day, 11)
 
-    def test_publication_requires_explicit_one_time_verification_id(self):
-        state = Mock(data={"private_video_id": VIDEO})
+    def test_legacy_first_video_cannot_be_approved_by_environment_override(self):
+        state = Mock(data={"private_video_id": VIDEO, "jobs": {
+            "legacy-proof": {"mode": "verify", "video_id": VIDEO, "stage": "verified"},
+        }})
         yt = Mock()
-        yt.video.return_value = video()
-        with patch.dict("os.environ", {"BGM_PRIVATE_VERIFIED_ID": "wrong"}):
-            with self.assertRaisesRegex(RuntimeError, "not been verified"):
-                initial_gate(state, yt)
-        yt.video.assert_not_called()
         with patch.dict("os.environ", {"BGM_PRIVATE_VERIFIED_ID": VIDEO}):
-            initial_gate(state, yt)
-        yt.video.assert_called_once_with(VIDEO)
+            with self.assertRaisesRegex(RuntimeError, "Ver.2"):
+                initial_gate(state, yt, {"version": 2})
+        yt.video.assert_not_called()
 
     def test_remote_checkpoint_bootstrap_and_stale_writer(self):
         def git(directory, *args):
@@ -210,10 +208,10 @@ class OperationsTest(unittest.TestCase):
             self.assertEqual(git(remote, "ls-tree", "--name-only", new), "state.enc")
             self.assertEqual(git(remote, "rev-list", "--count", new), "1")
             with patch("bgm.state.subprocess.run", wraps=subprocess.run) as command:
-                with self.assertRaises(subprocess.CalledProcessError):
+                with self.assertRaisesRegex(RuntimeError, "Refusing to overwrite"):
                     State(stale/"state.enc", key, remote=True).save()
-                self.assertIn("--force-with-lease=refs/heads/bgm-operations-state:",
-                              command.call_args.args[0])
+                self.assertTrue(any("--force-with-lease=refs/heads/bgm-operations-state:" in call.args[0]
+                                    for call in command.call_args_list))
             self.assertEqual(git(remote, "rev-parse", "bgm-operations-state"), new)
 
     def test_duration_uses_comparable_watch_minutes_with_exploration(self):

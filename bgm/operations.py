@@ -11,6 +11,8 @@ from .analytics import collect
 from .art import fingerprint, scene, thumbnail
 from .editorial import THEMES, choose_duration, choose_theme, plan
 from .media import render
+from .music import MUSIC_VERSION, STYLES
+from .piano import PIANOS, identify
 from .profile import REPO, active_profile
 from .state import State
 from .youtube import VIDEO_ID, YouTube
@@ -57,27 +59,47 @@ def reserve(state, now, run_key):
     return True
 
 
-def check_proof(yt, video_id):
+def listening_profile(state):
+    review = {"style": os.environ.get("BGM_LISTENING_STYLE"), "piano": os.environ.get("BGM_LISTENING_PIANO"),
+              "approved_audio_sha256": os.environ.get("BGM_LISTENING_APPROVED_SHA256"), "version": MUSIC_VERSION}
+    if (review["style"] not in STYLES or review["piano"] not in PIANOS
+            or not re.fullmatch("[0-9a-f]{64}", review["approved_audio_sha256"] or "")):
+        raise RuntimeError("Owner approval of the 30-minute Ver.2 listening render is required")
+    stored = state.data.get("music_profile")
+    if stored and stored != review:
+        raise RuntimeError("The approved music profile changed. Review is required before changing it.")
+    if not stored:
+        state.data["music_profile"] = review
+        state.save()
+    return review
+
+
+def proof_job(state, video_id):
+    return next((job for job in state.data["jobs"].values()
+                 if job.get("mode") == "verify" and job.get("video_id") == video_id), None)
+
+
+def check_proof(yt, video_id, job):
     if not video_id or not VIDEO_ID.fullmatch(video_id):
         raise RuntimeError("A valid private proof is required")
     status = yt.video(video_id)["status"]
-    if (status.get("privacyStatus") != "private" or status.get("publishAt")
-            or status.get("uploadStatus") != "processed"
-            or status.get("containsSyntheticMedia") is not True):
-        raise RuntimeError("Private proof is no longer processed, private and disclosed")
+    yt.private_processed(status)
+    if not yt.disclosure_confirmed(status, video_id, job.get("disclosure_receipt")):
+        raise RuntimeError("Private proof disclosure is unconfirmed")
 
 
-def initial_gate(state, yt):
+def initial_gate(state, yt, review):
     initial = state.data.get("private_video_id")
     approved = state.data.get("private_proof_approval") or {}
-    if not initial or not (approved.get("video_id") == initial and approved.get("channel_id") == yt.expected
-                           or os.environ.get("BGM_PRIVATE_VERIFIED_ID") == initial):
-        raise RuntimeError("Private proof has not been verified in YouTube Studio")
-    check_proof(yt, initial)
+    job = proof_job(state, initial) if initial else None
+    if (not job or job.get("music_profile") != review or approved.get("video_id") != initial
+            or approved.get("channel_id") != yt.expected):
+        raise RuntimeError("The Ver.2 private proof has not been approved in YouTube Studio")
+    check_proof(yt, initial, job)
 
 
-def proof_links(yt, video_id):
-    check_proof(yt, video_id)
+def proof_links(yt, video_id, job):
+    check_proof(yt, video_id, job)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as out:
@@ -90,16 +112,13 @@ def proof_links(yt, video_id):
     summarize("Private proof is ready for owner review in the workflow summary.")
 
 
-def approve_proof(state, yt, now):
+def approve_proof(state, yt, now, review):
     video_id = state.data.get("private_video_id")
-    if not video_id:
-        raise RuntimeError("Run verify and review its private proof first")
-    jobs = state.data["jobs"].values()
-    if not any(job.get("mode") == "verify" and job.get("stage") == "verified"
-               and job.get("video_id") == video_id and job.get("thumbnail_set")
-               and job.get("quality", {}).get("passed") is True for job in jobs):
-        raise RuntimeError("Private proof did not complete the quality and thumbnail checks")
-    check_proof(yt, video_id)
+    job = proof_job(state, video_id) if video_id else None
+    if (not job or job.get("music_profile") != review or job.get("stage") != "verified"
+            or not job.get("thumbnail_set") or job.get("quality", {}).get("passed") is not True):
+        raise RuntimeError("Run verify and review the new Ver.2 proof before approving")
+    check_proof(yt, video_id, job)
     saved = state.data.get("private_proof_approval")
     if not saved or saved.get("video_id") != video_id or saved.get("channel_id") != yt.expected:
         state.data["private_proof_approval"] = {
@@ -110,18 +129,38 @@ def approve_proof(state, yt, now):
     summarize("The first private video was approved. Publication switches were left unchanged.")
 
 
-def job_to_run(state, operation, now):
+def repair_legacy_disclosure(state, yt):
+    jobs = [job for job in state.data["jobs"].values() if job.get("mode") == "verify"
+            and not job.get("music_profile") and job.get("video_id")]
+    if len(jobs) != 1:
+        raise RuntimeError("Could not locate exactly one saved legacy private proof; no upload attempted")
+    job = jobs[0]
+    video_id = job["video_id"]
+    yt.private_processed(yt.video(video_id)["status"])
+    job["disclosure_receipt"] = yt.ensure_disclosure(video_id, job.get("disclosure_receipt"))
+    job["stage"] = "quality_rejected"
+    job["quality_rejection"] = "Owner rejected the original arrangement"
+    state.save()
+    summarize("Legacy disclosure repaired; existing proof remains private and ineligible for approval.")
+
+
+def job_to_run(state, operation, now, review=None):
     records = list(state.data["jobs"].values())
-    pending = [job for job in records if job["mode"] == operation and job["stage"] not in
+    if review and any(job["mode"] == operation and job.get("music_profile") != review
+                      and job.get("upload_url") and not job.get("video_id") for job in records):
+        raise RuntimeError("An unconfirmed earlier upload must be reconciled before creating a new video")
+    pending = [job for job in records if job["mode"] == operation and job.get("music_profile") == review
+               and job["stage"] not in
                ("scheduled", "verified", "quality_rejected", "paused", "abandoned")]
     if pending:
         if len(pending) > 1:
             raise RuntimeError("Multiple pending productions in the state")
         return pending[0]
-    if operation == "verify" and state.data.get("private_video_id"):
+    existing = proof_job(state, state.data.get("private_video_id")) if state.data.get("private_video_id") else None
+    if operation == "verify" and existing and existing.get("music_profile") == review:
         return None
     slot = now.date().isoformat()
-    identifier = f"5am-{operation}-{slot}"
+    identifier = f"5am-{operation}-{slot}" if review is None else f"5am-v{MUSIC_VERSION}-{operation}-{slot}"
     if identifier in state.data["jobs"]:
         return None
     recent = sum(row["stage"] == "scheduled" and
@@ -137,6 +176,9 @@ def job_to_run(state, operation, now):
     titles = [row["plan"]["title"] for row in records]
     metadata = plan(identifier, theme, duration, titles, history.get("search_terms", ()))
     job = {"identifier": identifier, "theme": theme, "mode": operation, "stage": "planned", "plan": metadata}
+    if review:
+        job["music_profile"] = review
+        metadata["music_style"] = review["style"]
     state.data["jobs"][identifier] = job
     state.save()
     return job
@@ -166,15 +208,21 @@ def reconcile_publications(state, yt, now):
     if stalled:
         raise RuntimeError("A scheduled video did not become public. Verify YouTube Studio and the API project audit.")
 
-def produce(state, yt, operation, now, work, bank):
+def produce(state, yt, operation, now, work, bank, review):
+    actual, _ = identify(bank)
+    if actual != review["piano"]:
+        raise RuntimeError("Rendered piano differs from the approved 30-minute profile")
     if operation == "produce":
-        initial_gate(state, yt)
+        initial_gate(state, yt, review)
         reconcile_publications(state, yt, now)
-    job = job_to_run(state, operation, now)
+    job = job_to_run(state, operation, now, review)
     if job is None:
         if operation == "verify" and state.data.get("private_video_id"):
-            proof_links(yt, state.data["private_video_id"])
-            return
+            video_id = state.data["private_video_id"]
+            previous = proof_job(state, video_id)
+            if previous and previous.get("music_profile") == review and previous.get("stage") == "verified":
+                proof_links(yt, video_id, previous)
+                return
         summarize("No new production slot. The proof, daily slot or rolling 30-day cap is already accounted for.")
         return
     run_key = os.environ.get("GITHUB_RUN_ID", now.isoformat())+"."+os.environ.get("GITHUB_RUN_ATTEMPT", "1")
@@ -218,9 +266,11 @@ def produce(state, yt, operation, now, work, bank):
             state.save()
             return
         raise RuntimeError("Unexpected visibility of the existing upload")
-    confirmed = yt.wait_for_processing(video_id)
-    if confirmed["status"].get("containsSyntheticMedia") is not True:
-        raise RuntimeError("YouTube did not retain the synthetic music disclosure")
+    yt.wait_for_processing(video_id)
+    receipt = yt.ensure_disclosure(video_id, job.get("disclosure_receipt"))
+    if receipt != job.get("disclosure_receipt"):
+        job["disclosure_receipt"] = receipt
+        state.save()
     if not job.get("thumbnail_set"):
         yt.set_thumbnail(video_id, path/"thumbnail.jpg")
         job["thumbnail_set"] = True
@@ -229,7 +279,7 @@ def produce(state, yt, operation, now, work, bank):
         job["stage"] = "verified"
         state.data["private_video_id"] = video_id
         state.save()
-        proof_links(yt, video_id)
+        proof_links(yt, video_id, job)
         return
     if not job.get("playlist_id"):
         job["playlist_id"] = yt.add_to_playlist(video_id, f"5AM STUDIO | {THEMES[job['theme']][1]}")
@@ -240,7 +290,7 @@ def produce(state, yt, operation, now, work, bank):
         when = next_slot(datetime.now(timezone.utc), others)
         job["publish_at"] = when.isoformat()
         state.save()
-    yt.schedule(video_id, datetime.fromisoformat(job["publish_at"]))
+    yt.schedule(video_id, datetime.fromisoformat(job["publish_at"]), receipt)
     job["stage"] = "scheduled"
     state.save()
     summarize(f"Quality passed. A dedicated-channel video was scheduled for {job['publish_at']}.")
@@ -281,10 +331,7 @@ def pause(state, yt, now):
         if status["privacyStatus"] != "private":
             raise RuntimeError("Cannot unschedule a video already made public")
         if status.get("publishAt"):
-            replacement = yt.data("PUT", "videos", params={"part": "status"},
-                                  json={"id": job["video_id"], "status": {
-                                      "privacyStatus": "private", "selfDeclaredMadeForKids": False,
-                                      "containsSyntheticMedia": True}})
+            replacement = yt.replace_private_status(job["video_id"], status)
             if replacement["status"].get("publishAt") or replacement["status"]["privacyStatus"] != "private":
                 raise RuntimeError("YouTube did not confirm cancellation")
         job["stage"] = "paused"
@@ -294,7 +341,7 @@ def pause(state, yt, now):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=("demo", "check", "verify", "approve", "produce", "weekly", "pause", "show"))
+    parser.add_argument("mode", choices=("demo", "check", "verify", "approve", "produce", "weekly", "pause", "repair-disclosure", "show"))
     parser.add_argument("--work", type=Path, default=Path(".bgm-build"))
     parser.add_argument("--bank", type=Path)
     parser.add_argument("--state", type=Path)
@@ -331,13 +378,15 @@ def main():
         profile.bind(state, yt)
     now = datetime.now(timezone.utc)
     if args.mode == "approve":
-        approve_proof(state, yt, now)
+        approve_proof(state, yt, now, listening_profile(state))
     elif args.mode == "weekly":
         weekly(state, yt, now)
     elif args.mode == "pause":
         pause(state, yt, now)
+    elif args.mode == "repair-disclosure":
+        repair_legacy_disclosure(state, yt)
     else:
-        produce(state, yt, args.mode, now, args.work, args.bank)
+        produce(state, yt, args.mode, now, args.work, args.bank, listening_profile(state))
 
 
 if __name__ == "__main__":
