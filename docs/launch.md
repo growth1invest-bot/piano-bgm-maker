@@ -1,28 +1,31 @@
-# 5AM STUDIO の長期OAuthと運営開始
+# 5AM STUDIO の長期OAuth
 
-この手順は、ヤマハC5の音楽プロファイルと非公開のVer.2テスト動画が承認済みのチャンネルを対象にします。main上のActions、5am-studio Environment、保存済みの暗号化状態を引き継ぎます。
+既存のGoogle Cloudプロジェクト `am-studio-upload` を **External / In production** に移行します。Personalでは専用チャンネルの認証が `client_user_mismatch` になったため、運営ワークフローは既存のExternalクライアントを使います。承認済み音楽プロファイル、チャンネルID、状態の復号鍵、非公開動画はそのまま使います。
 
-## OAuthの選択
+## 1. GitHub Pages
 
-| 方法 | 条件と作業 |
+GitHub Pagesは **gh-pages → / (root)** から公開済みです。公開設定を復旧する場合は [Settings → Pages](https://github.com/growth1invest-bot/piano-bgm-maker/settings/pages) の **Build and deployment** で **Deploy from a branch → gh-pages → / (root)** を選びます。この公開ソースにはサイトの静的ファイルだけが入っています。カスタムドメインと有料プランは不要です。Pagesの公開設定はYouTubeの公開スイッチと独立しています。 [GitHub公式手順](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
+| Googleの項目 | 入力値 |
 | --- | --- |
-| 既存 `am-studio-upload` を External / In production へ移行 | 既存クライアントと有効化済みAPIを再利用できます。Brandingの不足を補い、Consoleで要求された確認を完了します。移行後に同じクライアントでオフライン同意を取り直し、既存のRefresh tokenのみを更新します。クライアントシークレットは維持します。 |
-| 新しい Personal プロジェクト | プロジェクトを作成した単一のGoogleアカウントで認証する専用運用に向きます。OAuthのBranding審査やTestingの7日制限は適用されません。既存のExternalプロジェクトはPersonalに変更できないので、新しい専用プロジェクトとOAuthクライアントを使います。YouTubeのチャンネル選択で `@5amstudio_music` を承認できることを実機で確認します。Brand Accountで `client_user_mismatch` が出る場合は既存Externalプロジェクトの本番化を使います。 |
+| Application home page | `https://growth1invest-bot.github.io/piano-bgm-maker/` |
+| Application privacy policy link | `https://growth1invest-bot.github.io/piano-bgm-maker/privacy.html` |
+| Application terms of service link | `https://growth1invest-bot.github.io/piano-bgm-maker/terms.html` |
+| Authorized domain | `growth1invest-bot.github.io` |
+| OAuth clientの既存リダイレクトURI | `https://developers.google.com/oauthplayground`（維持） |
 
-どちらの方法でも通常のOAuth失効条件は残ります。OAuthの公開ステータスとYouTube Data APIの監査・割当は別の制度です。Googleの現行YouTube API監査ガイドでは、既定の割当内での公開・限定公開アップロードに監査は不要と案内しています。プロジェクト固有の制限が返る場合はStudioや公式案内で確認し、その制限に従います。 [Google Audience](https://support.google.com/cloud/answer/15549945#user-type-personal) · [OAuthの有効期限](https://developers.google.com/identity/protocols/oauth2#expiration) · [YouTube API監査・割当](https://developers.google.com/youtube/data/guides/quota_and_compliance_audits)
+## 2. Googleの所有権確認と本番化
 
-## Personalの一度だけの同意と登録
+1. GitHub Pagesの公開後、Google Cloudプロジェクト所有者または編集者のアカウントでSearch Consoleを開き、**URLプレフィックス** に `https://growth1invest-bot.github.io/piano-bgm-maker/` を登録します。**HTMLファイル**方式を選び、Googleが生成した `google….html` を `gh-pages` のルートに配置します。そのURLがHTTP 200になったら確認を押します。生成ファイルはGoogleが公開サイトで取得するための所有権確認用で、OAuthのシークレットとは別です。確認後も削除せず、ソースの `website/` にも反映すると次回の同期で維持できます。 [Search Console](https://search.google.com/search-console/welcome) · [Googleの所有権確認方法](https://support.google.com/webmasters/answer/9008080)
+2. `am-studio-upload` の **Branding** で認可済みドメインを追加してから上の3つのURLを設定し、現行のサポート・開発者連絡先は再利用します。Search Consoleでのプロジェクトパスの所有権確認とは別に、Branding／Verification Centerがホスト名ルートの所有権を要求する可能性があります。このプロジェクトサイトは `/piano-bgm-maker/` を管理しています。Googleがその証明を受け付けない場合は、表示された要件を確認し、別リポジトリや有料ドメインを追加する前に止めます。 [対象プロジェクトのBranding](https://console.cloud.google.com/auth/branding?project=am-studio-upload) · [Google公式のBranding要件](https://support.google.com/cloud/answer/15549049)
+3. 同じプロジェクトの **Audience → Publish app** を選び、**In production** を確認します。Verification CenterがBrandingやスコープの審査を要求した場合のみ、その案内に従います。OAuth審査とYouTube APIの監査は別です。 [Audience](https://console.cloud.google.com/auth/audience?project=am-studio-upload) · [Verification Center](https://console.cloud.google.com/auth/verification?project=am-studio-upload) · [Google公式のAudience仕様](https://support.google.com/cloud/answer/15549945)
 
-1. 5AM STUDIOを管理するGoogleアカウントで新規Personalプロジェクトを作り、**Web application** のリダイレクトURIを `https://developers.google.com/oauthplayground` に設定します。YouTube Data API v3、YouTube Analytics API、YouTube Reporting API を新プロジェクトで有効にします。 [Personal作成画面](https://console.cloud.google.com/auth/overview/personal) · [公式手順](https://support.google.com/cloud/answer/15544987#personal-mode-onboarding) · [APIライブラリ](https://console.cloud.google.com/apis/library)
-2. 公式OAuth Playgroundの歯車で **Server-side、Offline、Use your own OAuth credentials** を選び、新しいWebクライアントを使います。`https://www.googleapis.com/auth/youtube.force-ssl` と `https://www.googleapis.com/auth/yt-analytics.readonly` の2つを同意し、5AM STUDIOで認証してコードを交換します。 [OAuth Playground](https://developers.google.com/oauthplayground/)
-3. GitHubの `5am-studio` Environment に **Secret** `BGM_PERSONAL_OAUTH` を1件登録します。下記の3つの値をGitHubのSecret欄で置き換えます。
+## 3. 同じクライアントで再同意
 
-   ```json
-   {"client_id":"新しいWeb client ID","client_secret":"新しいWeb client secret","refresh_token":"新しいRefresh token"}
-   ```
+Testing時のRefresh tokenにはYouTubeスコープで7日の制限があるため、In productionになってから既存のWebクライアントでオフライン同意を取り直します。OAuth Playgroundの設定は **Server-side / Offline / Use your own OAuth credentials** です。専用チャンネルを選び、`https://www.googleapis.com/auth/youtube.force-ssl` と `https://www.googleapis.com/auth/yt-analytics.readonly` に同意してコードを交換し、`5am-studio` Environmentの **`BGM_CHANNEL_REFRESH_TOKEN` だけ**を更新します。 [OAuth Playground](https://developers.google.com/oauthplayground/) · [GitHub Environments](https://github.com/growth1invest-bot/piano-bgm-maker/settings/environments) · [Google公式のトークン失効条件](https://developers.google.com/identity/protocols/oauth2#expiration)
 
-   既存の `BGM_CHANNEL_CLIENT_SECRET` はそのまま維持します。この値は独立鍵などの設定がない場合に暗号化済みstateの復号に使われます。Personalの登録はGoogle認証にだけ使われ、鍵の再導出・状態の再初期化・既存の秘密値の再転記は不要です。 [GitHub Environments](https://github.com/growth1invest-bot/piano-bgm-maker/settings/environments)
+既存のクライアントID、`BGM_CHANNEL_CLIENT_SECRET`、状態鍵は維持します。既存シークレットの控えを失った場合は、同じクライアントに追加シークレットを作り、その値を任意の **`BGM_EXTERNAL_CLIENT_SECRET`** に登録できます。旧Secretを上書きすると既存stateを復号できなくなる場合があるため、追加先を分けています。作り直したトークンやシークレットはGitHubのSecret入力欄だけに登録します。
 
-## 公開前の確認
+## 4. 読み取り専用で確認
 
-Actionsの `launch-check` は認証先を既存の暗号化状態と照らし、承認済み音楽プロファイル、処理済み非公開のVer.2動画と合成開示、旧不合格動画の非公開状態、AnalyticsとReportingの読み取り権限、両公開スイッチを確認します。YouTube Studioの「制限」で現在の著作権申し立てを確認します。通常の動画・分析APIからはContent ID申し立ての有無を確定できません。すべてを確認してから、許可された公開スイッチを有効化し、`produce` の予約結果と予定時刻後の公開状態を確認します。 [対象ワークフロー](https://github.com/growth1invest-bot/piano-bgm-maker/actions/workflows/bgm-operations.yml) · [YouTube Studio](https://studio.youtube.com/) · [Content IDの確認手順](https://support.google.com/youtube/answer/6013276)
+新しいトークンで `launch-check` を実行し、5AM STUDIOと既存暗号化状態のID照合、Ver.2非公開動画の開示、旧不合格動画の非公開・未予約、分析APIを確認します。運営開始はStudioの著作権欄を確認した後の別工程です。この移行では両公開スイッチを無効のままにします。 [運営ワークフロー](https://github.com/growth1invest-bot/piano-bgm-maker/actions/workflows/bgm-operations.yml)

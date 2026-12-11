@@ -135,7 +135,7 @@ jobs:
         env:
           BGM_STATE_KEY: ${{ secrets.BGM_CHANNEL_STATE_KEY }}
           BGM_STATE_KEY_SOURCE: ${{ secrets.BGM_CHANNEL_STATE_KEY_SOURCE }}
-          BGM_PERSONAL_OAUTH: ${{ secrets.BGM_PERSONAL_OAUTH }}
+          BGM_EXTERNAL_CLIENT_SECRET: ${{ secrets.BGM_EXTERNAL_CLIENT_SECRET }}
           BGM_OAUTH_MODE: ${{ vars.BGM_CHANNEL_OAUTH_MODE }}
           BGM_OAUTH_CLIENT_ID: ${{ vars.BGM_CHANNEL_CLIENT_ID }}
           BGM_OAUTH_CLIENT_SECRET: ${{ secrets.BGM_CHANNEL_CLIENT_SECRET }}

@@ -1,6 +1,5 @@
 import contextlib
 import io
-import json
 import os
 import tempfile
 import unittest
@@ -16,13 +15,10 @@ from test_bgm_onboarding import ENV
 
 PROFILE = PROFILES["5am-studio"]
 TRACK = {"style": "jazz", "piano": "yamaha", "approved_audio_sha256": "a"*64, "version": 2}
-PERSONAL = {"client_id": "new.apps.googleusercontent.com", "client_secret": "redacted-example-1",
-            "refresh_token": "redacted-example-2"}
-
-
 class LaunchTests(unittest.TestCase):
-    def test_new_personal_grant_keeps_the_original_state_key(self):
-        env = {**ENV, "BGM_PERSONAL_OAUTH": json.dumps(PERSONAL)}
+    def test_external_refresh_and_optional_client_secret_keep_the_original_state_key(self):
+        env = {**ENV, "BGM_OAUTH_REFRESH_TOKEN": "renewed-example-token",
+               "BGM_EXTERNAL_CLIENT_SECRET": "alternate-example-secret"}
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)/"state.enc"
             original = State(path, PROFILE.state_key(ENV))
@@ -30,23 +26,25 @@ class LaunchTests(unittest.TestCase):
             original.save()
             migrated = State(path, PROFILE.state_key(env))
             self.assertEqual(migrated.data, original.data)
-        self.assertEqual(oauth_credentials(env), PERSONAL)
+        self.assertEqual(oauth_credentials(env), {
+            "client_id": ENV["BGM_OAUTH_CLIENT_ID"], "client_secret": "alternate-example-secret",
+            "refresh_token": "renewed-example-token",
+        })
 
-    def test_personal_grant_is_verified_against_target_and_invalid_json_is_redacted(self):
-        env = {**ENV, "BGM_PERSONAL_OAUTH": json.dumps(PERSONAL)}
+    def test_personal_configuration_is_ignored_and_external_channel_is_verified(self):
         session = Mock(headers={})
         session.request.side_effect = [
             response(200, {"access_token": "test", "scope": " ".join(BGM_SCOPES)}),
             channel(), channel(EXCLUDED),
         ]
-        with (patch.dict(os.environ, env, clear=True),
+        with (patch.dict(os.environ, {**ENV, "BGM_PERSONAL_OAUTH": "obsolete"}, clear=True),
               patch("bgm.youtube.requests.Session", return_value=session),
               self.assertRaisesRegex(ValueError, "exactly match")):
             YouTube.from_env(handle=PROFILE.handle)
-        self.assertEqual(session.request.call_args_list[0].kwargs["data"], {**PERSONAL, "grant_type": "refresh_token"})
-        with self.assertRaisesRegex(ValueError, "valid JSON") as caught:
-            oauth_credentials({**ENV, "BGM_PERSONAL_OAUTH": "credential-like-private-input"})
-        self.assertNotIn("credential-like-private-input", str(caught.exception))
+        self.assertEqual(session.request.call_args_list[0].kwargs["data"], {
+            "client_id": ENV["BGM_OAUTH_CLIENT_ID"], "client_secret": ENV["BGM_OAUTH_CLIENT_SECRET"],
+            "refresh_token": ENV["BGM_OAUTH_REFRESH_TOKEN"], "grant_type": "refresh_token",
+        })
 
     def test_launch_check_reads_existing_proof_and_rejected_video_without_mutation(self):
         legacy = "Legacy1234_"

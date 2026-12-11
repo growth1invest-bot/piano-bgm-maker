@@ -1,6 +1,5 @@
 """YouTube OAuth, private-first upload and idempotent publishing."""
 
-import json
 import os
 import re
 import time
@@ -22,25 +21,14 @@ BGM_SCOPES = ("https://www.googleapis.com/auth/youtube.force-ssl",
 
 
 def oauth_credentials(env):
-    """An optional Personal grant replaces OAuth only, never the state key source."""
-    variables = {"client_id": "BGM_OAUTH_CLIENT_ID", "client_secret": "BGM_OAUTH_CLIENT_SECRET",
-                 "refresh_token": "BGM_OAUTH_REFRESH_TOKEN"}
-    personal = env.get("BGM_PERSONAL_OAUTH")
-    if not personal:
-        legacy = {key: env.get(variable) for key, variable in variables.items()}
-        if not all(legacy.values()):
-            raise ValueError("Missing BGM OAuth secrets")
-        return legacy
-    try:
-        credentials = json.loads(personal)
-    except ValueError:
-        raise ValueError("The Personal OAuth Environment Secret must be valid JSON") from None
-    if (not isinstance(credentials, dict) or credentials.keys() != variables.keys()
-            or not all(isinstance(value, str) and value and value == value.strip()
-                       for value in credentials.values())):
-        raise ValueError("The Personal OAuth Environment Secret requires client_id, client_secret and refresh_token")
-    if not credentials["client_id"].endswith(".apps.googleusercontent.com"):
-        raise ValueError("The Personal OAuth Environment Secret requires a Google OAuth client ID")
+    """Refresh the existing External client independently of the encryption key."""
+    credentials = {
+        "client_id": env.get("BGM_OAUTH_CLIENT_ID"),
+        "client_secret": env.get("BGM_EXTERNAL_CLIENT_SECRET") or env.get("BGM_OAUTH_CLIENT_SECRET"),
+        "refresh_token": env.get("BGM_OAUTH_REFRESH_TOKEN"),
+    }
+    if not all(credentials.values()):
+        raise ValueError("Missing BGM OAuth secrets")
     return credentials
 
 
