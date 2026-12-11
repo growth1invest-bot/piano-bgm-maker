@@ -13,7 +13,7 @@ on:
         required: true
         type: choice
         default: verify
-        options: [verify, approve, check, setup, produce, weekly, pause, repair-disclosure]
+        options: [verify, approve, check, launch-check, setup, produce, weekly, pause, repair-disclosure]
       proof_reviewed:
         description: 'I watched the private proof in YouTube Studio and checked rights and disclosure (approve only)'
         type: boolean
@@ -35,7 +35,7 @@ jobs:
       (github.event_name == 'push' ||
       (github.event_name == 'schedule' && vars.BGM_ENABLED == 'true') ||
       (github.event_name == 'workflow_dispatch' &&
-      (contains(fromJSON('["setup","check","verify","pause","repair-disclosure"]'), inputs.mode) ||
+      (contains(fromJSON('["setup","check","launch-check","verify","pause","repair-disclosure"]'), inputs.mode) ||
       (inputs.mode == 'approve' && inputs.proof_reviewed) ||
       (vars.BGM_ENABLED == 'true' && contains(fromJSON('["produce","weekly"]'), inputs.mode)))))
     runs-on: ubuntu-24.04
@@ -70,6 +70,11 @@ jobs:
               if [[ "$REPOSITORY_ENABLED" != true || "$CHANNEL_ENABLED" != true ]]; then
                 echo 'run=true' >> "$GITHUB_OUTPUT"
               fi
+              ;;
+            launch-check)
+              if [[ "$REPOSITORY_ENABLED" == true ]]; then echo 'Repository publication switch enabled.'; else echo 'Repository publication switch disabled.'; fi
+              if [[ "$CHANNEL_ENABLED" == true ]]; then echo 'Channel publication switch enabled.'; else echo 'Channel publication switch disabled.'; fi
+              echo 'run=true' >> "$GITHUB_OUTPUT"
               ;;
             check|verify|approve|repair-disclosure) echo 'run=true' >> "$GITHUB_OUTPUT" ;;
             *) exit 1 ;;
@@ -130,6 +135,7 @@ jobs:
         env:
           BGM_STATE_KEY: ${{ secrets.BGM_CHANNEL_STATE_KEY }}
           BGM_STATE_KEY_SOURCE: ${{ secrets.BGM_CHANNEL_STATE_KEY_SOURCE }}
+          BGM_PERSONAL_OAUTH: ${{ secrets.BGM_PERSONAL_OAUTH }}
           BGM_OAUTH_MODE: ${{ vars.BGM_CHANNEL_OAUTH_MODE }}
           BGM_OAUTH_CLIENT_ID: ${{ vars.BGM_CHANNEL_CLIENT_ID }}
           BGM_OAUTH_CLIENT_SECRET: ${{ secrets.BGM_CHANNEL_CLIENT_SECRET }}

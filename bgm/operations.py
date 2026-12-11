@@ -7,7 +7,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from .analytics import collect
+from .analytics import PACIFIC, collect, query, reporting
 from .art import fingerprint, scene, thumbnail
 from .editorial import THEMES, choose_duration, choose_theme, plan
 from .media import render
@@ -59,7 +59,7 @@ def reserve(state, now, run_key):
     return True
 
 
-def listening_profile(state):
+def listening_profile(state, *, readonly=False):
     review = {"style": os.environ.get("BGM_LISTENING_STYLE"), "piano": os.environ.get("BGM_LISTENING_PIANO"),
               "approved_audio_sha256": os.environ.get("BGM_LISTENING_APPROVED_SHA256"), "version": MUSIC_VERSION}
     if (review["style"] not in STYLES or review["piano"] not in PIANOS
@@ -69,6 +69,8 @@ def listening_profile(state):
     if stored and stored != review:
         raise RuntimeError("The approved music profile changed. Review is required before changing it.")
     if not stored:
+        if readonly:
+            raise RuntimeError("The approved music profile is missing from the encrypted state")
         state.data["music_profile"] = review
         state.save()
     return review
@@ -97,6 +99,28 @@ def initial_gate(state, yt, review):
         raise RuntimeError("The Ver.2 private proof has not been approved in YouTube Studio")
     check_proof(yt, initial, job)
 
+
+
+def launch_check(state, yt, profile, now):
+    """Read-only launch preflight. Do not initialize, bind, publish or expose state."""
+    if profile is None or state.data.get("channel_identity") != {
+            "profile": profile.slug, "channel_id": yt.expected}:
+        raise RuntimeError("Encrypted state does not match the authenticated BGM channel")
+    summarize("The authenticated BGM channel matches the existing encrypted state.")
+    review = listening_profile(state, readonly=True)
+    initial_gate(state, yt, review)
+    summarize("The stored music profile and owner approval match the processed private proof and its disclosure.")
+    for job in state.data["jobs"].values():
+        if (job.get("mode") == "verify" and not job.get("music_profile") and job.get("video_id")):
+            status = yt.video(job["video_id"])["status"]
+            if status.get("privacyStatus") != "private" or status.get("publishAt"):
+                raise RuntimeError("An earlier rejected proof is not unscheduled and private")
+    summarize("Earlier rejected proof uploads on record remain private and unscheduled.")
+    end = now.astimezone(PACIFIC).date()-timedelta(days=3)
+    query(yt, end-timedelta(days=6), end, "views")
+    reporting(yt, "GET", "/jobs", params={"pageSize": 1})
+    summarize("YouTube Analytics and Reporting API read access succeeded.")
+    summarize("Studio is the source for current copyright claim status; this check does not alter a video.")
 
 def proof_links(yt, video_id, job):
     check_proof(yt, video_id, job)
@@ -341,7 +365,7 @@ def pause(state, yt, now):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=("demo", "check", "verify", "approve", "produce", "weekly", "pause", "repair-disclosure", "show"))
+    parser.add_argument("mode", choices=("demo", "check", "launch-check", "verify", "approve", "produce", "weekly", "pause", "repair-disclosure", "show"))
     parser.add_argument("--work", type=Path, default=Path(".bgm-build"))
     parser.add_argument("--bank", type=Path)
     parser.add_argument("--state", type=Path)
@@ -374,9 +398,15 @@ def main():
             raise RuntimeError("Encrypted state must only be read locally")
         print(json.dumps(state.data, indent=2, ensure_ascii=False))
         return
+    now = datetime.now(timezone.utc)
+    if args.mode == "launch-check":
+        if not args.state.is_file():
+            raise RuntimeError("Launch check requires existing encrypted state")
+        summarize("OAuth slot: Personal" if os.environ.get("BGM_PERSONAL_OAUTH") else "OAuth slot: existing")
+        launch_check(state, yt, profile, now)
+        return
     if profile:
         profile.bind(state, yt)
-    now = datetime.now(timezone.utc)
     if args.mode == "approve":
         approve_proof(state, yt, now, listening_profile(state))
     elif args.mode == "weekly":
