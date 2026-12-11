@@ -33,3 +33,40 @@ jobs:
           python -m bgm.operations demo --work "$RUNNER_TEMP/bgm-test" \
             --bank "$RUNNER_TEMP/bgm-assets/UprightPianoKW-20220221.sf2" \
             --theme lofi --demo-seconds 64 --seed offline-integration
+      - name: Render six offline listening comparisons
+        run: |
+          scripts/fetch_bgm_soundfont.sh "$RUNNER_TEMP/bgm-assets" yamaha
+          python -m bgm.listening "$RUNNER_TEMP/listening-v2" \
+            "$RUNNER_TEMP/bgm-assets/UprightPianoKW-20220221.sf2" \
+            "$RUNNER_TEMP/bgm-assets/SalamanderGrandPiano-V3+20200602.sf2"
+      - name: Save the six comparisons and player
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: 5am-v2-listening
+          path: ${{ runner.temp }}/listening-v2/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Render the selected 30-minute review
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'codex/bgm-music-quality-v2'
+        run: |
+          python -m bgm.listening "$RUNNER_TEMP/listening-c-30" \
+            "$RUNNER_TEMP/bgm-assets/SalamanderGrandPiano-V3+20200602.sf2" --style jazz --minutes 30
+      - name: Save the 30-minute MP3 directly
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'codex/bgm-music-quality-v2'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: ${{ runner.temp }}/listening-c-30/5AM-STUDIO-C-yamaha-30min.mp3
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+      - name: Save the long review score and quality report
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'codex/bgm-music-quality-v2'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: 5am-v2-C-30min-quality
+          path: |
+            ${{ runner.temp }}/listening-c-30/C-score.mid
+            ${{ runner.temp }}/listening-c-30/manifest.json
+          if-no-files-found: error
+          retention-days: 14

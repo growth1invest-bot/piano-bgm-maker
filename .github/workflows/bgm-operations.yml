@@ -13,7 +13,7 @@ on:
         required: true
         type: choice
         default: verify
-        options: [verify, approve, check, setup, produce, weekly, pause]
+        options: [verify, approve, check, setup, produce, weekly, pause, repair-disclosure]
       proof_reviewed:
         description: 'I watched the private proof in YouTube Studio and checked rights and disclosure (approve only)'
         type: boolean
@@ -35,7 +35,7 @@ jobs:
       (github.event_name == 'push' ||
       (github.event_name == 'schedule' && vars.BGM_ENABLED == 'true') ||
       (github.event_name == 'workflow_dispatch' &&
-      (contains(fromJSON('["setup","check","verify","pause"]'), inputs.mode) ||
+      (contains(fromJSON('["setup","check","verify","pause","repair-disclosure"]'), inputs.mode) ||
       (inputs.mode == 'approve' && inputs.proof_reviewed) ||
       (vars.BGM_ENABLED == 'true' && contains(fromJSON('["produce","weekly"]'), inputs.mode)))))
     runs-on: ubuntu-24.04
@@ -71,7 +71,7 @@ jobs:
                 echo 'run=true' >> "$GITHUB_OUTPUT"
               fi
               ;;
-            check|verify|approve) echo 'run=true' >> "$GITHUB_OUTPUT" ;;
+            check|verify|approve|repair-disclosure) echo 'run=true' >> "$GITHUB_OUTPUT" ;;
             *) exit 1 ;;
           esac
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -106,10 +106,25 @@ jobs:
           git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
       - name: Install media tools and verify source
         if: steps.gate.outputs.run == 'true' && (env.BGM_MODE == 'produce' || env.BGM_MODE == 'verify')
+        env:
+          BGM_LISTENING_PIANO: ${{ vars.BGM_LISTENING_PIANO }}
+          BGM_LISTENING_STYLE: ${{ vars.BGM_LISTENING_STYLE }}
+          BGM_LISTENING_APPROVED_SHA256: ${{ vars.BGM_LISTENING_APPROVED_SHA256 }}
         run: |
+          [[ "$BGM_LISTENING_APPROVED_SHA256" =~ ^[0-9a-f]{64}$ ]] || {
+            echo 'Owner approval of the 30-minute listening render is required.'
+            exit 1
+          }
+          case "$BGM_LISTENING_STYLE" in ambient|lyrical|jazz) ;; *) exit 1 ;; esac
+          case "$BGM_LISTENING_PIANO" in
+            kawai) sf2=UprightPianoKW-20220221.sf2 ;;
+            yamaha) sf2=SalamanderGrandPiano-V3+20200602.sf2 ;;
+            *) exit 1 ;;
+          esac
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fluidsynth p7zip-full fonts-dejavu-core
-          scripts/fetch_bgm_soundfont.sh "$RUNNER_TEMP/bgm-assets"
+          scripts/fetch_bgm_soundfont.sh "$RUNNER_TEMP/bgm-assets" "$BGM_LISTENING_PIANO"
+          echo "BGM_BANK_PATH=$RUNNER_TEMP/bgm-assets/$sf2" >> "$GITHUB_ENV"
       - name: Run dedicated channel operation
         if: steps.gate.outputs.run == 'true'
         env:
@@ -121,8 +136,11 @@ jobs:
           BGM_OAUTH_REFRESH_TOKEN: ${{ secrets.BGM_CHANNEL_REFRESH_TOKEN }}
           BGM_CHANNEL_ID: ${{ vars.BGM_CHANNEL_ID }}
           BGM_EXCLUDED_CHANNEL_ID: ${{ vars.BGM_CHANNEL_EXCLUDED_ID }}
+          BGM_LISTENING_STYLE: ${{ vars.BGM_LISTENING_STYLE }}
+          BGM_LISTENING_PIANO: ${{ vars.BGM_LISTENING_PIANO }}
+          BGM_LISTENING_APPROVED_SHA256: ${{ vars.BGM_LISTENING_APPROVED_SHA256 }}
           BGM_PROOF_REVIEWED: ${{ inputs.proof_reviewed }}
         run: |
           python -m bgm.operations "$BGM_MODE" --remote \
             --state "$RUNNER_TEMP/bgm-state/state.enc" --work "$RUNNER_TEMP/bgm-build" \
-            --bank "$RUNNER_TEMP/bgm-assets/UprightPianoKW-20220221.sf2"
+            --bank "${BGM_BANK_PATH:-/dev/null}"

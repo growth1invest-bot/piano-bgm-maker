@@ -118,7 +118,7 @@ class YouTube:
             raise ValueError("Invalid video ID")
         result = self.data("GET", "videos", params={"part": "snippet,status,processingDetails",
                                                   "id": video_id})["items"]
-        if len(result) != 1 or result[0]["snippet"]["channelId"] != self.expected:
+        if len(result) != 1 or result[0]["id"] != video_id or result[0]["snippet"]["channelId"] != self.expected:
             raise ValueError("Video is missing or is outside the verified channel")
         return result[0]
 
@@ -260,9 +260,47 @@ class YouTube:
                                         "resourceId": {"kind": "youtube#video", "videoId": video_id}}})
         return playlist_id
 
-    def schedule(self, video_id, when):
-        video = self.video(video_id)
-        status = video["status"]
+    @staticmethod
+    def private_processed(status):
+        if (status.get("privacyStatus") != "private" or status.get("publishAt")
+                or status.get("uploadStatus") != "processed"):
+            raise RuntimeError("Disclosure requires an unscheduled, processed, private upload")
+
+    @staticmethod
+    def disclosure_confirmed(status, video_id, receipt):
+        if "containsSyntheticMedia" in status:
+            return status["containsSyntheticMedia"] is True
+        return receipt == {"video_id": video_id, "confirmed_by": "videos.update"}
+
+    def replace_private_status(self, video_id, current, **updates):
+        # Omitted writable fields may be reset by videos.update.
+        preserved = {name: current[name] for name in ("license", "embeddable", "publicStatsViewable",
+                                                      "selfDeclaredMadeForKids") if name in current}
+        return self.data("PUT", "videos", params={"part": "status"},
+                         json={"id": video_id, "status": {
+                             **preserved, "privacyStatus": "private", **updates}})
+
+    def ensure_disclosure(self, video_id, receipt=None):
+        status = self.video(video_id)["status"]
+        if (status.get("privacyStatus") == "private" and status.get("uploadStatus") == "processed"
+                and self.disclosure_confirmed(status, video_id, receipt)):
+            return receipt
+        self.private_processed(status)
+        updated = self.replace_private_status(video_id, status, containsSyntheticMedia=True)
+        observed = updated.get("status", {})
+        if (updated.get("id") != video_id or observed.get("privacyStatus") != "private"
+                or observed.get("publishAt") or observed.get("containsSyntheticMedia") is not True):
+            raise RuntimeError("YouTube did not confirm the disclosure write. Check the private video in Studio.")
+        after = self.video(video_id)["status"]
+        self.private_processed(after)
+        if "containsSyntheticMedia" in after and after["containsSyntheticMedia"] is not True:
+            raise RuntimeError("YouTube returned a conflicting disclosure value. Check Studio.")
+        return {"video_id": video_id, "confirmed_by": "videos.update"}
+
+    def schedule(self, video_id, when, receipt=None):
+        status = self.video(video_id)["status"]
+        if not self.disclosure_confirmed(status, video_id, receipt):
+            raise RuntimeError("Synthetic music disclosure is unconfirmed")
         existing = status.get("publishAt")
         if existing:
             parsed = datetime.fromisoformat(existing.replace("Z", "+00:00"))
@@ -270,15 +308,11 @@ class YouTube:
                 return
         if existing or status["privacyStatus"] != "private" or when <= datetime.now(timezone.utc):
             raise RuntimeError("Video is not unscheduled and private, or the requested date passed")
-        if status.get("containsSyntheticMedia") is not True:
-            raise RuntimeError("Synthetic music disclosure is missing")
-        confirmed = self.data("PUT", "videos", params={"part": "status"},
-                              json={"id": video_id, "status": {"privacyStatus": "private",
-                                                              "selfDeclaredMadeForKids": False,
-                                                              "containsSyntheticMedia": True,
-                                                              "publishAt": when.isoformat()}})
+        confirmed = self.replace_private_status(video_id, status, containsSyntheticMedia=True,
+                                                publishAt=when.isoformat())
         observed = confirmed.get("status", {})
         value = observed.get("publishAt")
-        if (observed.get("privacyStatus") != "private" or not value
+        if (confirmed.get("id") != video_id or observed.get("privacyStatus") != "private" or not value
+                or observed.get("containsSyntheticMedia") is not True
                 or datetime.fromisoformat(value.replace("Z", "+00:00")) != when):
-            raise RuntimeError("YouTube did not confirm the scheduled date")
+            raise RuntimeError("YouTube did not confirm the scheduled date and disclosure")
