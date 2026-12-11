@@ -35,6 +35,8 @@ YouTube は量産的・反復的なコンテンツを収益化対象外として
 
 5. **同じ Actions ワークフローで `Run workflow → verify`** を実行します。成功した実行の **Summary → 初回動画の試聴と承認** に非公開動画の Studio リンクが表示されます。見られるのはYouTube上で権限のあるアカウントです。試聴と権利チェック後、Summaryのリンクから同じワークフローの **approve** を選び、確認チェックを入れて実行します。動画IDの入力や転記は不要です。承認は予約や公開を開始しません。 [対象ワークフロー](https://github.com/growth1invest-bot/piano-bgm-maker/actions/workflows/bgm-operations.yml)
 
+**長期OAuthの設定**は、専用の `am-studio-upload` をExternal / In productionへ移行する[運営開始手順](docs/launch.md)を参照してください。
+
 **公開を開始する段階**では、[長期OAuthと運営開始](docs/launch.md) を参照し、著作権欄と `launch-check` を確認します。現行のYouTube公式ガイド上は、既定の割当内の公開・限定公開アップロードに監査は不要です。個別に制限が返る場合は公式案内に従います。公開開始を決めた所有者が、リポジトリ変数 `BGM_ENABLED` と対象 Environment 変数 `BGM_CHANNEL_ENABLED` の両方を `true` にし、`produce` で最初の予約と実際の公開を確認します。 [GitHubリポジトリ変数](https://github.com/growth1invest-bot/piano-bgm-maker/settings/variables/actions) · [YouTube API監査](https://developers.google.com/youtube/data/guides/quota_and_compliance_audits)
 
 ### OAuth方式と認証情報の管理

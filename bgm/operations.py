@@ -402,7 +402,7 @@ def main():
     if args.mode == "launch-check":
         if not args.state.is_file():
             raise RuntimeError("Launch check requires existing encrypted state")
-        summarize("OAuth slot: Personal" if os.environ.get("BGM_PERSONAL_OAUTH") else "OAuth slot: existing")
+        summarize("OAuth slot: existing External client.")
         launch_check(state, yt, profile, now)
         return
     if profile:
