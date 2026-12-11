@@ -5,7 +5,11 @@ import html
 import json
 import re
 import time
+from collections import Counter, defaultdict
 from pathlib import Path
+from statistics import median
+
+import mido
 
 from .media import ffmpeg, piano_wave, run
 from .music import STYLES, compose
@@ -22,7 +26,7 @@ def loudnorm_json(wav, seconds):
     return json.loads(log[log.rindex("{"):log.rindex("}")+1])
 
 
-def encode(wav, out, seconds, credit):
+def encode(wav, out, seconds, credit, title):
     measured = loudnorm_json(wav, seconds)
     suffix = ":".join(
         f"measured_{key}={measured['input_'+key.lower()]}" for key in ("I", "TP", "LRA", "thresh")
@@ -31,7 +35,8 @@ def encode(wav, out, seconds, credit):
                f"loudnorm=I=-18:TP=-2:LRA=9:{suffix}:offset={measured['target_offset']}:linear=true,"
                f"aresample=44100,afade=t=in:d=0.35,afade=t=out:st={seconds-1.8}:d=1.8")
     ffmpeg("-loglevel", "error", "-i", wav, "-af", filters, "-c:a", "libmp3lame", "-b:a", "160k",
-           "-metadata", f"comment={credit}", "-metadata", "artist=5AM STUDIO", out)
+           "-metadata", f"comment={credit}", "-metadata", "artist=5AM STUDIO",
+           "-metadata", f"title={title}", out)
 
 
 def analyze(mp3, seconds):
@@ -58,7 +63,36 @@ def analyze(mp3, seconds):
     defects = (abs(duration-seconds) > 0.12 or stream["codec_name"] != "mp3" or stream["channels"] != 2
                or abs(metrics["lufs"]+18) > 0.45 or metrics["true_peak"] > -1.2 or metrics["lra"] > 8
                or "silence_start:" in log)
+    if seconds >= 1800:
+        sections = defaultdict(list)
+        for timestamp, value in re.findall(r"t:\s*([\d.]+).*?S:\s*([\d.-]+)", log):
+            at = float(timestamp)
+            if 3 <= at < seconds-3:
+                sections[int(at)//300].append(float(value))
+        medians = [round(median(levels), 1) for _, levels in sorted(sections.items()) if levels]
+        metrics["five_minute_median_short_term_lufs"] = medians
+        defects = defects or len(medians) != seconds//300 or max(medians)-min(medians) > 2.0
     return {**metrics, "seconds": duration, "passed": not defects, "sha256": digest(mp3)}
+
+
+def phrase_audit(path, bars):
+    """Count 8-bar score phrases after removing sub-grid human timing."""
+    midi = mido.MidiFile(path)
+    phrase_ticks = 32*midi.ticks_per_beat
+    grid = midi.ticks_per_beat//8
+    clock = 0
+    phrases = defaultdict(list)
+    for event in midi.tracks[0]:
+        clock += event.time
+        if event.type == "note_on" and event.velocity:
+            phrase, tick = divmod(clock, phrase_ticks)
+            phrases[phrase].append((round(tick/grid), event.note))
+    complete = bars//8
+    patterns = Counter(tuple(phrases[i]) for i in range(complete))
+    if () in patterns or not complete or len(patterns)/complete < 0.9:
+        raise ValueError("The long score contains too many repeated rhythm and pitch phrases")
+    return {"complete_eight_bar_phrases": complete, "distinct_rhythm_pitch_phrases": len(patterns),
+            "max_occurrences_of_one_phrase": max(patterns.values())}
 
 
 def make_previews(out, paths, style=None, minutes=None):
@@ -72,13 +106,16 @@ def make_previews(out, paths, style=None, minutes=None):
     for arrangement in (style,) if style else STYLES:
         midi = out/f"{LABELS[arrangement]}-score.mid"
         score = compose(midi, SEED if not minutes else f"{SEED}/long", "focus", 0, seconds, style=arrangement)
+        if minutes:
+            score["phrase_audit"] = phrase_audit(midi, score["bars"])
         for key, piano, bank in banks:
-            name = f"{LABELS[arrangement]}-{key}"
+            name = f"{LABELS[arrangement]}-{key}" if not minutes else f"5AM-STUDIO-{LABELS[arrangement]}-{key}-30min"
             mp3 = out/f"{name}.mp3"
             wav = out/f"{name}.wav"
             started = time.monotonic()
             piano_wave(bank, midi, wav)
-            encode(wav, mp3, seconds, piano.credit)
+            title = "Slow Jazz at First Light — 30 Minute Listening Review" if minutes and arrangement == "jazz" else name
+            encode(wav, mp3, seconds, piano.credit, title)
             wav.unlink()
             clips.append({"file": mp3.name, "label": LABELS[arrangement], "piano": key, "style": arrangement,
                           "midi_sha256": score["score_sha256"], "score": score,
@@ -91,7 +128,9 @@ def make_previews(out, paths, style=None, minutes=None):
             finalists.append(min(group, key=lambda c: (c["audio"]["momentary_p95"],
                                                        abs(c["audio"]["lufs"]+18),
                                                        c["audio"]["true_peak"]))["file"])
-    data = {"target_lufs": -18, "selection": "Audio QA pass, then lower momentary p95 per arrangement.",
+    data = {"target_lufs": -18, "review": "long" if minutes else "comparison",
+            "selection": ("Owner-selected arrangement; awaiting long-form listening approval." if minutes else
+                          "Audio QA pass, then lower momentary p95 per arrangement."),
             "finalists": finalists, "clips": clips}
     (out/"manifest.json").write_text(json.dumps(data, indent=2, ensure_ascii=False)+"\n")
     if not finalists:
@@ -130,8 +169,9 @@ border-radius:12px;padding:1rem;margin:1rem 0}audio{width:100%;margin:.3rem 0;co
 a{color:#ffdbab}summary{cursor:pointer}details{font-size:.85rem}p{margin:.5rem 0}
 </style>
 <h1>5AM STUDIO　ピアノ試聴</h1>
-<p>音量を変えず、普段の作業中にお聴きください。返信は A・B・C または「全部不合格」だけで構いません。</p>
-"""+''.join(cards)+"""
+"""+("<p>普段の作業中に聴ける30分の新作です。</p>" if data.get("review") == "long" else
+      "<p>音量を変えず、普段の作業中にお聴きください。返信は A・B・C または「全部不合格」だけで構いません。</p>")
+   +''.join(cards)+"""
 <script>
 const players=document.querySelectorAll('audio');
 for(const player of players) player.addEventListener('play', () => {

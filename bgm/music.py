@@ -146,6 +146,8 @@ def compose(path, seed, theme, chapter, seconds, *, style=None):
         notes.append(Note(start, end, pitch, velocity, hand))
 
     remaining = []
+    extended_jazz = style == "jazz" and seconds >= 1800
+    pattern_sets = {}
     for bar in range(bars):
         section, beat_in_phrase = divmod(bar, 8)
         if beat_in_phrase == 0:
@@ -153,7 +155,15 @@ def compose(path, seed, theme, chapter, seconds, *, style=None):
                 remaining = list(PHRASES[style])
                 rng.shuffle(remaining)
             phrase = remaining.pop()
-            pattern_a, pattern_b = rng.sample(PATTERNS[style], 2)
+            if extended_jazz:
+                options = pattern_sets.get(phrase)
+                if not options:
+                    options = list(itertools.permutations(PATTERNS[style], 3))
+                    rng.shuffle(options)
+                    pattern_sets[phrase] = options
+                pattern_a, pattern_b, answer = options.pop()
+            else:
+                pattern_a, pattern_b = rng.sample(PATTERNS[style], 2)
         chord = phrase[beat_in_phrase]
         if bar == bars-2:
             chord = "Vsus" if style == "ambient" else "V"
@@ -167,6 +177,9 @@ def compose(path, seed, theme, chapter, seconds, *, style=None):
         expression = (0, 2, 3, 1, 0, 2, 1, -2)[beat_in_phrase]
         add(bar, 0, 2.72, low, 48+expression+rng.randint(-2, 2), -1)
         pattern = pattern_b if beat_in_phrase in (2, 3, 6, 7) else pattern_a
+        if extended_jazz and beat_in_phrase in (3, 5, 7):
+            # Answer the opening accompaniment rather than repeating it for half an hour.
+            pattern = answer
         if bar == bars-1:
             pattern = ((0.5, 0), (1.07, 1), (1.72, 2))
         for index, (offset, voice) in enumerate(pattern):
