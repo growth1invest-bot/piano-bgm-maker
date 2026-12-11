@@ -1,5 +1,6 @@
 """YouTube OAuth, private-first upload and idempotent publishing."""
 
+import json
 import os
 import re
 import time
@@ -18,6 +19,29 @@ RETRYABLE = {408, 429, 500, 502, 503, 504}
 CHUNK = 8*1024*1024
 BGM_SCOPES = ("https://www.googleapis.com/auth/youtube.force-ssl",
               "https://www.googleapis.com/auth/yt-analytics.readonly")
+
+
+def oauth_credentials(env):
+    """An optional Personal grant replaces OAuth only, never the state key source."""
+    variables = {"client_id": "BGM_OAUTH_CLIENT_ID", "client_secret": "BGM_OAUTH_CLIENT_SECRET",
+                 "refresh_token": "BGM_OAUTH_REFRESH_TOKEN"}
+    personal = env.get("BGM_PERSONAL_OAUTH")
+    if not personal:
+        legacy = {key: env.get(variable) for key, variable in variables.items()}
+        if not all(legacy.values()):
+            raise ValueError("Missing BGM OAuth secrets")
+        return legacy
+    try:
+        credentials = json.loads(personal)
+    except ValueError:
+        raise ValueError("The Personal OAuth Environment Secret must be valid JSON") from None
+    if (not isinstance(credentials, dict) or credentials.keys() != variables.keys()
+            or not all(isinstance(value, str) and value and value == value.strip()
+                       for value in credentials.values())):
+        raise ValueError("The Personal OAuth Environment Secret requires client_id, client_secret and refresh_token")
+    if not credentials["client_id"].endswith(".apps.googleusercontent.com"):
+        raise ValueError("The Personal OAuth Environment Secret requires a Google OAuth client ID")
+    return credentials
 
 
 class APIError(RuntimeError):
@@ -85,13 +109,10 @@ class YouTube:
     def from_env(cls, *, handle=None):
         expected = os.environ.get("BGM_CHANNEL_ID", "")
         excluded = os.environ.get("BGM_EXCLUDED_CHANNEL_ID", "")
-        keys = ("BGM_OAUTH_CLIENT_ID", "BGM_OAUTH_CLIENT_SECRET", "BGM_OAUTH_REFRESH_TOKEN")
-        if not all(os.environ.get(key) for key in keys):
-            raise ValueError("Missing BGM OAuth secrets")
+        credentials = oauth_credentials(os.environ)
         session = requests.Session()
         response = call(session, "POST", "https://oauth2.googleapis.com/token", operation="refresh",
-                        data={"client_id": os.environ[keys[0]], "client_secret": os.environ[keys[1]],
-                              "refresh_token": os.environ[keys[2]], "grant_type": "refresh_token"})
+                        data={**credentials, "grant_type": "refresh_token"})
         token = response.json()
         if handle and not set(BGM_SCOPES).issubset(token.get("scope", "").split()):
             raise ValueError("The OAuth grant must include the two BGM upload and Analytics scopes")
