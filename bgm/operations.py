@@ -15,7 +15,7 @@ from .music import MUSIC_VERSION, STYLES
 from .piano import PIANOS, identify
 from .profile import REPO, active_profile
 from .state import State
-from .youtube import VIDEO_ID, YouTube
+from .youtube import VIDEO_ID, PlaylistPending, YouTube
 
 DAYS = {0, 1, 3, 4, 5}  # Monday, Tuesday, Thursday, Friday and Saturday.
 PUBLISH_HOUR = 10  # 19:00 JST.
@@ -232,14 +232,50 @@ def reconcile_publications(state, yt, now):
     if stalled:
         raise RuntimeError("A scheduled video did not become public. Verify YouTube Studio and the API project audit.")
 
-def produce(state, yt, operation, now, work, bank, review):
+def register_playlist(state, yt, job):
+    title = job.setdefault("playlist_title", f"5AM STUDIO | {THEMES[job['theme']][1]}")
+    try:
+        playlist_id = yt.add_to_playlist(job["video_id"], title,
+                                        state.data.setdefault("playlist_registry", {}), job, state.save)
+    except PlaylistPending:
+        job["playlist_pending"] = True
+        state.save()
+        summarize("Playlist registration deferred pending YouTube reconciliation.")
+    else:
+        job["playlist_id"] = playlist_id
+        job.pop("playlist_pending", None)
+        job.pop("playlist_insert_pending", None)
+        state.save()
+
+
+def repair_playlists(state, yt):
+    pending = [job for job in state.data["jobs"].values()
+               if job["stage"] == "scheduled" and job.get("playlist_pending")]
+    for job in pending[-3:]:
+        register_playlist(state, yt, job)
+
+
+def produce(state, yt, operation, now, work, bank, review, *, resume_only=False):
     actual, _ = identify(bank)
     if actual != review["piano"]:
         raise RuntimeError("Rendered piano differs from the approved 30-minute profile")
     if operation == "produce":
         initial_gate(state, yt, review)
         reconcile_publications(state, yt, now)
-    job = job_to_run(state, operation, now, review)
+        repair_playlists(state, yt)
+    if resume_only:
+        pending = [row for row in state.data["jobs"].values()
+                   if row.get("mode") == "produce" and row.get("music_profile") == review
+                   and row.get("video_id") and row.get("stage") in {"planned", "uploaded"}]
+        if len(pending) != 1:
+            raise RuntimeError("Resume requires exactly one unfinished saved upload")
+        job = pending[0]
+        status = yt.video(job["video_id"])["status"]
+        if status.get("privacyStatus") != "private" or status.get("publishAt"):
+            raise RuntimeError("Resume requires an unscheduled private upload")
+        summarize("Resuming the saved dedicated-channel private upload; no new upload will be made.")
+    else:
+        job = job_to_run(state, operation, now, review)
     if job is None:
         if operation == "verify" and state.data.get("private_video_id"):
             video_id = state.data["private_video_id"]
@@ -290,6 +326,8 @@ def produce(state, yt, operation, now, work, bank, review):
             state.save()
             return
         raise RuntimeError("Unexpected visibility of the existing upload")
+    if job.get("quality", {}).get("passed") is not True:
+        raise RuntimeError("The saved video has no passing quality report")
     yt.wait_for_processing(video_id)
     receipt = yt.ensure_disclosure(video_id, job.get("disclosure_receipt"))
     if receipt != job.get("disclosure_receipt"):
@@ -306,8 +344,7 @@ def produce(state, yt, operation, now, work, bank, review):
         proof_links(yt, video_id, job)
         return
     if not job.get("playlist_id"):
-        job["playlist_id"] = yt.add_to_playlist(video_id, f"5AM STUDIO | {THEMES[job['theme']][1]}")
-        state.save()
+        register_playlist(state, yt, job)
     if not job.get("publish_at") or (not existing.get("publishAt")
                                     and datetime.fromisoformat(job["publish_at"]) <= datetime.now(timezone.utc)):
         others = [row for row in state.data["jobs"].values() if row is not job]
@@ -370,11 +407,14 @@ def main():
     parser.add_argument("--bank", type=Path)
     parser.add_argument("--state", type=Path)
     parser.add_argument("--remote", action="store_true")
+    parser.add_argument("--resume-only", action="store_true")
     parser.add_argument("--minutes", type=int, default=30)
     parser.add_argument("--theme", choices=THEMES, default="lofi")
     parser.add_argument("--demo-seconds", type=int)
     parser.add_argument("--seed", default="integration-demo")
     args = parser.parse_args()
+    if args.resume_only and args.mode != "produce":
+        parser.error("--resume-only requires produce")
     if args.mode == "demo":
         if not re.fullmatch(r"[\w-]{1,80}", args.seed):
             raise ValueError("Invalid seed")
@@ -416,7 +456,8 @@ def main():
     elif args.mode == "repair-disclosure":
         repair_legacy_disclosure(state, yt)
     else:
-        produce(state, yt, args.mode, now, args.work, args.bank, listening_profile(state))
+        produce(state, yt, args.mode, now, args.work, args.bank, listening_profile(state),
+                resume_only=args.resume_only)
 
 
 if __name__ == "__main__":
