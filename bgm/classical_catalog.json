@@ -1,0 +1,722 @@
+[
+  {
+    "id": "bach-847",
+    "composer": "Johann Sebastian Bach",
+    "composer_death": 1750,
+    "title": "Prelude in C minor, BWV 847",
+    "composed": "c. 1722",
+    "first_published": 1801,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Breitkopf & Hartel, 1866",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Davide Castellone",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Johann Sebastian Bach, Prelude in C minor, BWV 847. Score MIDI: Davide Castellone / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=550",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/Das_wohltemperierte_Klavier_I,_BWV_846-869_(Bach,_Johann_Sebastian)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/BachJS/BWV847/bwv847a/bwv847a.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=550",
+      "midi": "https://www.mutopiaproject.org/ftp/BachJS/BWV847/bwv847a/bwv847a.mid"
+    },
+    "sha256": "9e29d5b640d875bcfa93824cc963a4d9419ce2139cfd4e786148d45127e602d8",
+    "energy": 3
+  },
+  {
+    "id": "bach-848",
+    "composer": "Johann Sebastian Bach",
+    "composer_death": 1750,
+    "title": "Prelude in C-sharp major, BWV 848",
+    "composed": "c. 1722",
+    "first_published": 1801,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Breitkopf & Hartel, 1866",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Davide Castellone",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Johann Sebastian Bach, Prelude in C-sharp major, BWV 848. Score MIDI: Davide Castellone / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=561",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/Das_wohltemperierte_Klavier_I,_BWV_846-869_(Bach,_Johann_Sebastian)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/BachJS/BWV848/bwv848a/bwv848a.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=561",
+      "midi": "https://www.mutopiaproject.org/ftp/BachJS/BWV848/bwv848a/bwv848a.mid"
+    },
+    "sha256": "c2259949d4ebb3fa7b69824a13df92bed2d2d6a2f28b82461880bbc9e9dd6161",
+    "energy": 3
+  },
+  {
+    "id": "bach-849",
+    "composer": "Johann Sebastian Bach",
+    "composer_death": 1750,
+    "title": "Prelude in C-sharp minor, BWV 849",
+    "composed": "c. 1722",
+    "first_published": 1801,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Breitkopf & Hartel, 1866",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Davide Castellone",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Johann Sebastian Bach, Prelude in C-sharp minor, BWV 849. Score MIDI: Davide Castellone / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=562",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/Das_wohltemperierte_Klavier_I,_BWV_846-869_(Bach,_Johann_Sebastian)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/BachJS/BWV849/bwv849a/bwv849a.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=562",
+      "midi": "https://www.mutopiaproject.org/ftp/BachJS/BWV849/bwv849a/bwv849a.mid"
+    },
+    "sha256": "db8fe5eac2216397b12542bf092517cae8f0df9e0cb3e38c7c930733a230025e",
+    "energy": 1
+  },
+  {
+    "id": "bach-850",
+    "composer": "Johann Sebastian Bach",
+    "composer_death": 1750,
+    "title": "Prelude in D major, BWV 850",
+    "composed": "c. 1722",
+    "first_published": 1801,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Breitkopf & Härtel, 1866",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Itay Perl",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Johann Sebastian Bach, Prelude in D major, BWV 850. Score MIDI: Itay Perl / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1496",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/Das_wohltemperierte_Klavier_I,_BWV_846-869_(Bach,_Johann_Sebastian)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/BachJS/BWV850/bwv850a/bwv850a-lys/bwv850a.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1496",
+      "midi": "https://www.mutopiaproject.org/ftp/BachJS/BWV850/bwv850a/bwv850a.mid"
+    },
+    "sha256": "a4c490e1084ea223ebd03e149eeb677884188696509d8699cc9bc575a5071b39",
+    "energy": 3
+  },
+  {
+    "id": "bach-851",
+    "composer": "Johann Sebastian Bach",
+    "composer_death": 1750,
+    "title": "Prelude in D minor, BWV 851",
+    "composed": "c. 1722",
+    "first_published": 1801,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Breitkopf & Hartel, 1866",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Davide Castellone",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Johann Sebastian Bach, Prelude in D minor, BWV 851. Score MIDI: Davide Castellone / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=538",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/Das_wohltemperierte_Klavier_I,_BWV_846-869_(Bach,_Johann_Sebastian)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/BachJS/BWV851/bwv851a/bwv851a.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=538",
+      "midi": "https://www.mutopiaproject.org/ftp/BachJS/BWV851/bwv851a/bwv851a.mid"
+    },
+    "sha256": "4e1e1a9784b256e8fe7a41a47363fa4f061e331e9c2069ab2432893d05476022",
+    "energy": 3
+  },
+  {
+    "id": "bach-853",
+    "composer": "Johann Sebastian Bach",
+    "composer_death": 1750,
+    "title": "Prelude in E-flat minor, BWV 853",
+    "composed": "c. 1722",
+    "first_published": 1801,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Breitkopf & Hartel, 1866",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Davide Castellone",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Johann Sebastian Bach, Prelude in E-flat minor, BWV 853. Score MIDI: Davide Castellone / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=563",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/Das_wohltemperierte_Klavier_I,_BWV_846-869_(Bach,_Johann_Sebastian)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/BachJS/BWV853/bwv853a/bwv853a.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=563",
+      "midi": "https://www.mutopiaproject.org/ftp/BachJS/BWV853/bwv853a/bwv853a.mid"
+    },
+    "sha256": "e8b14d27fa423d9e60f1e88ad07a5200fa91e8a39531f18282a0e26b2d3165d8",
+    "energy": 1
+  },
+  {
+    "id": "bach-855",
+    "composer": "Johann Sebastian Bach",
+    "composer_death": 1750,
+    "title": "Prelude in E minor, BWV 855",
+    "composed": "c. 1722",
+    "first_published": 1801,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Breitkopf & Hartel, 1866",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Davide Castellone",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Johann Sebastian Bach, Prelude in E minor, BWV 855. Score MIDI: Davide Castellone / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=545",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/Das_wohltemperierte_Klavier_I,_BWV_846-869_(Bach,_Johann_Sebastian)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/BachJS/BWV855/bwv855a/bwv855a.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=545",
+      "midi": "https://www.mutopiaproject.org/ftp/BachJS/BWV855/bwv855a/bwv855a.mid"
+    },
+    "sha256": "f8c5b689e57bc4a93fa0ee66c4d152335d4218eb3529dad2c63c0581864d963e",
+    "energy": 2
+  },
+  {
+    "id": "satie-1",
+    "composer": "Erik Satie",
+    "composer_death": 1925,
+    "title": "Gymnopédie No. 1",
+    "composed": "1888",
+    "first_published": 1888,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Dover facsimile of historical musical text; modern translations explicitly omitted by typesetter",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Evin Robertson",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Erik Satie, Gymnopédie No. 1. Score MIDI: Evin Robertson / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=37",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/3_Gymnop%C3%A9dies_(Satie,_Erik)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/SatieE/gymnopedie_1/gymnopedie_1.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=37",
+      "midi": "https://www.mutopiaproject.org/ftp/SatieE/gymnopedie_1/gymnopedie_1.mid"
+    },
+    "sha256": "09ce7337b4bf42ba12e1aa64b4c7dc7fcfa6455f1070cb12f8880a755df97384",
+    "energy": 0
+  },
+  {
+    "id": "satie-2",
+    "composer": "Erik Satie",
+    "composer_death": 1925,
+    "title": "Gymnopédie No. 2",
+    "composed": "1888",
+    "first_published": 1895,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Dover facsimile of historical musical text; modern translations explicitly omitted by typesetter",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Evin Robertson",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Erik Satie, Gymnopédie No. 2. Score MIDI: Evin Robertson / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=38",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/3_Gymnop%C3%A9dies_(Satie,_Erik)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/SatieE/gymnopedie_2/gymnopedie_2.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=38",
+      "midi": "https://www.mutopiaproject.org/ftp/SatieE/gymnopedie_2/gymnopedie_2.mid"
+    },
+    "sha256": "02e8ae8d7e1f6073f12f62a61a63cf07b260a1cf49f4a9008ee4e3f8e1934d30",
+    "energy": 0
+  },
+  {
+    "id": "satie-3",
+    "composer": "Erik Satie",
+    "composer_death": 1925,
+    "title": "Gymnopédie No. 3",
+    "composed": "1888",
+    "first_published": 1888,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Dover facsimile of historical musical text; modern translations explicitly omitted by typesetter",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Evin Robertson",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Erik Satie, Gymnopédie No. 3. Score MIDI: Evin Robertson / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=39",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/3_Gymnop%C3%A9dies_(Satie,_Erik)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/SatieE/gymnopedie_3/gymnopedie_3.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=39",
+      "midi": "https://www.mutopiaproject.org/ftp/SatieE/gymnopedie_3/gymnopedie_3.mid"
+    },
+    "sha256": "fd1dceff4da08e997b083acc5b571bebe980bc89421b75b052dbb93ecf06ca23",
+    "energy": 0
+  },
+  {
+    "id": "debussy-arabesque",
+    "composer": "Claude Debussy",
+    "composer_death": 1918,
+    "title": "Arabesque No. 1",
+    "composed": "c. 1888–1891",
+    "first_published": 1891,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Durand et Fils (1904)",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Keith OHara",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Claude Debussy, Arabesque No. 1. Score MIDI: Keith OHara / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1777",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/2_Arabesques_(Debussy,_Claude)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/DebussyC/L66/debussy_Arabesque_1/debussy_Arabesque_1.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1777",
+      "midi": "https://www.mutopiaproject.org/ftp/DebussyC/L66/debussy_Arabesque_1/debussy_Arabesque_1.mid"
+    },
+    "sha256": "6732dc10799ec0af47d19d9095562d0671864a750129e0279901def169a34757",
+    "energy": 1
+  },
+  {
+    "id": "debussy-clair",
+    "composer": "Claude Debussy",
+    "composer_death": 1918,
+    "title": "Clair de lune, L. 75",
+    "composed": "c. 1890, revised by 1905",
+    "first_published": 1905,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "E. Fromont (1905)",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Keith OHara",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Claude Debussy, Clair de lune, L. 75. Score MIDI: Keith OHara / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1778",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/Suite_bergamasque_(Debussy,_Claude)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/DebussyC/L75/debussy_Ste_Bergamesq_Clair/debussy_Ste_Bergamesq_Clair.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1778",
+      "midi": "https://www.mutopiaproject.org/ftp/DebussyC/L75/debussy_Ste_Bergamesq_Clair/debussy_Ste_Bergamesq_Clair.mid"
+    },
+    "sha256": "4eee9a1546ffde1ff74cb9824ba0e57cbc821185a15185bfea9faed97820bf8c",
+    "energy": 1
+  },
+  {
+    "id": "beethoven-13",
+    "composer": "Ludwig van Beethoven",
+    "composer_death": 1827,
+    "title": "Pathétique Sonata, II. Adagio cantabile",
+    "composed": "1798",
+    "first_published": 1799,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Berners, 1908 (edited by A. Winterberger); Peters, 1910",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Chris Sawer",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Ludwig van Beethoven, Pathétique Sonata, II. Adagio cantabile. Score MIDI: Chris Sawer / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=295",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/Piano_Sonata_No.8,_Op.13_(Beethoven,_Ludwig_van)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/BeethovenLv/O13/pathetique-2/pathetique-2.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=295",
+      "midi": "https://www.mutopiaproject.org/ftp/BeethovenLv/O13/pathetique-2/pathetique-2.mid"
+    },
+    "sha256": "92c685ca98001473bcc21fa98110cc125ab489c1bf49be185e062d204a268492",
+    "energy": 1
+  },
+  {
+    "id": "beethoven-31",
+    "composer": "Ludwig van Beethoven",
+    "composer_death": 1827,
+    "title": "Tempest Sonata, II. Adagio",
+    "composed": "1801–1802",
+    "first_published": 1803,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Breitkopf & Hartel (1862-1865)",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Stelios Samelis",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Ludwig van Beethoven, Tempest Sonata, II. Adagio. Score MIDI: Stelios Samelis / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1510",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/Piano_Sonata_No.17,_Op.31_No.2_(Beethoven,_Ludwig_van)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/BeethovenLv/O31/LVB_Sonate_31no2_2/LVB_Sonate_31no2_2.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1510",
+      "midi": "https://www.mutopiaproject.org/ftp/BeethovenLv/O31/LVB_Sonate_31no2_2/LVB_Sonate_31no2_2.mid"
+    },
+    "sha256": "982ac76bc29e25a5db2b605dbf4e859bc5a69d09b012ac6f3491748ce7e216bf",
+    "energy": 1
+  },
+  {
+    "id": "beethoven-49-1",
+    "composer": "Ludwig van Beethoven",
+    "composer_death": 1827,
+    "title": "Sonata Op. 49 No. 1, I. Andante",
+    "composed": "c. 1796–1798",
+    "first_published": 1805,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Breitkopf & Hartel (1862-1865)",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Stelios Samelis",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Ludwig van Beethoven, Sonata Op. 49 No. 1, I. Andante. Score MIDI: Stelios Samelis / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=912",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/Piano_Sonata_No.19,_Op.49_No.1_(Beethoven,_Ludwig_van)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/BeethovenLv/O49/LVB_Sonate_49no1_1/LVB_Sonate_49no1_1.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=912",
+      "midi": "https://www.mutopiaproject.org/ftp/BeethovenLv/O49/LVB_Sonate_49no1_1/LVB_Sonate_49no1_1.mid"
+    },
+    "sha256": "ba6c0d49597a2d3d7f883448b9a8debce65db19f5e36922286c011bed22783ea",
+    "energy": 1
+  },
+  {
+    "id": "beethoven-49-2",
+    "composer": "Ludwig van Beethoven",
+    "composer_death": 1827,
+    "title": "Sonata Op. 49 No. 2, I. Allegro ma non troppo",
+    "composed": "c. 1795–1796",
+    "first_published": 1805,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Breitkopf & Hartel (1862-1865)",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Stelios Samelis",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Ludwig van Beethoven, Sonata Op. 49 No. 2, I. Allegro ma non troppo. Score MIDI: Stelios Samelis / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=776",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/Piano_Sonata_No.20,_Op.49_No.2_(Beethoven,_Ludwig_van)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/BeethovenLv/O49/LVB_Sonate_49no2_1/LVB_Sonate_49no2_1.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=776",
+      "midi": "https://www.mutopiaproject.org/ftp/BeethovenLv/O49/LVB_Sonate_49no2_1/LVB_Sonate_49no2_1.mid"
+    },
+    "sha256": "02cd2ff58d6a98c15a6fa825bca2c5538294215ce3fe5815efe42fc864aa0670",
+    "energy": 2
+  },
+  {
+    "id": "chopin-28-4",
+    "composer": "Frédéric Chopin",
+    "composer_death": 1849,
+    "title": "Prelude in E minor, Op. 28 No. 4",
+    "composed": "1830s",
+    "first_published": 1839,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Peters, Herrmann Scholtz, 1900b",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Roland Goretzki",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Frédéric Chopin, Prelude in E minor, Op. 28 No. 4. Score MIDI: Roland Goretzki / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=921",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/Preludes,_Op.28_(Chopin,_Fr%C3%A9d%C3%A9ric)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/ChopinFF/O28/Chop-28-4a/Chop-28-4a-lys/chp-28-04-a4.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=921",
+      "midi": "https://www.mutopiaproject.org/ftp/ChopinFF/O28/Chop-28-4a/Chop-28-4a.mid"
+    },
+    "sha256": "b19f8e0d783915e80e33cc4f622ef9623994ab89f114a53983c3f628265b798b",
+    "energy": 0
+  },
+  {
+    "id": "schubert-899-3",
+    "composer": "Franz Schubert",
+    "composer_death": 1828,
+    "title": "Impromptu in G-flat major, D. 899 No. 3",
+    "composed": "1827",
+    "first_published": 1857,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Breitkopf & Härtel, 1888",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Ph. Raynaud",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Franz Schubert, Impromptu in G-flat major, D. 899 No. 3. Score MIDI: Ph. Raynaud / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1193",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/4_Impromptus,_D.899_(Schubert,_Franz)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/SchubertF/D899/SchubertF-D899-3-Impromptu/SchubertF-D899-3-Impromptu.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1193",
+      "midi": "https://www.mutopiaproject.org/ftp/SchubertF/D899/SchubertF-D899-3-Impromptu/SchubertF-D899-3-Impromptu.mid"
+    },
+    "sha256": "3ae00ab41634cd65c495a0aec41798ff191bd2690f48ec93daa53dd0266edaa2",
+    "energy": 1
+  },
+  {
+    "id": "schubert-899-4",
+    "composer": "Franz Schubert",
+    "composer_death": 1828,
+    "title": "Impromptu in A-flat major, D. 899 No. 4",
+    "composed": "1827",
+    "first_published": 1857,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Breitkopf & Härtel, 1888",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Ph. Raynaud",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Franz Schubert, Impromptu in A-flat major, D. 899 No. 4. Score MIDI: Ph. Raynaud / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1552",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/4_Impromptus,_D.899_(Schubert,_Franz)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/SchubertF/D899/SchubertF-D899-4-Impromptu/SchubertF-D899-4-Impromptu.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1552",
+      "midi": "https://www.mutopiaproject.org/ftp/SchubertF/D899/SchubertF-D899-4-Impromptu/SchubertF-D899-4-Impromptu.mid"
+    },
+    "sha256": "6fe7822926b6ae88045511eb8bacd01f3725c1e38f6d140330d5466fd5a06c98",
+    "energy": 2
+  },
+  {
+    "id": "schubert-935-2",
+    "composer": "Franz Schubert",
+    "composer_death": 1828,
+    "title": "Impromptu in A-flat major, D. 935 No. 2",
+    "composed": "1827",
+    "first_published": 1839,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Breitkopf & Härtel, 1888",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Ph. Raynaud",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Franz Schubert, Impromptu in A-flat major, D. 935 No. 2. Score MIDI: Ph. Raynaud / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1195",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/4_Impromptus,_D.935_(Schubert,_Franz)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/SchubertF/D935/SchubertF-D935-2-Impromptu/SchubertF-D935-2-Impromptu.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1195",
+      "midi": "https://www.mutopiaproject.org/ftp/SchubertF/D935/SchubertF-D935-2-Impromptu/SchubertF-D935-2-Impromptu.mid"
+    },
+    "sha256": "e4d05090dcc84046317f175fc75c85c59f3327f1966e163b0750dfa766fd49e9",
+    "energy": 1
+  },
+  {
+    "id": "schubert-935-3",
+    "composer": "Franz Schubert",
+    "composer_death": 1828,
+    "title": "Impromptu in B-flat major, D. 935 No. 3",
+    "composed": "1827",
+    "first_published": 1839,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Breitkopf & Härtel, 1888",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Simon Otten",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Franz Schubert, Impromptu in B-flat major, D. 935 No. 3. Score MIDI: Simon Otten / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1721",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/4_Impromptus,_D.935_(Schubert,_Franz)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/SchubertF/D935/SchubertF-D935-3-Impromptu/SchubertF-D935-3-Impromptu.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1721",
+      "midi": "https://www.mutopiaproject.org/ftp/SchubertF/D935/SchubertF-D935-3-Impromptu/SchubertF-D935-3-Impromptu.mid"
+    },
+    "sha256": "112b07b84dcf1396e2f9cc50e03b6371dff68e76aa22da235e8875f6ce1ad3a4",
+    "energy": 2
+  },
+  {
+    "id": "schumann-15-1",
+    "composer": "Robert Schumann",
+    "composer_death": 1856,
+    "title": "Von fremden Ländern und Menschen, Op. 15 No. 1",
+    "composed": "1838",
+    "first_published": 1839,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Leichte Stucke, 1900",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Ying-Chun Liu",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Robert Schumann, Von fremden Ländern und Menschen, Op. 15 No. 1. Score MIDI: Ying-Chun Liu / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=354",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/Kinderszenen,_Op.15_(Schumann,_Robert)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/SchumannR/O15/SchumannOp15No01/SchumannOp15No01.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=354",
+      "midi": "https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No01/SchumannOp15No01.mid"
+    },
+    "sha256": "e58e708afe8b31c634a0e9f3354a4ed94670e929d82926f7ff49dea3ebe146c2",
+    "energy": 0
+  },
+  {
+    "id": "schumann-15-4",
+    "composer": "Robert Schumann",
+    "composer_death": 1856,
+    "title": "Bittendes Kind, Op. 15 No. 4",
+    "composed": "1838",
+    "first_published": 1839,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Leichte Stucke, 1900",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Ying-Chun Liu",
+    "license": "CC-BY-4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Robert Schumann, Bittendes Kind, Op. 15 No. 4. Score MIDI: Ying-Chun Liu / Mutopia, CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=366",
+    "credit_required": true,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/Kinderszenen,_Op.15_(Schumann,_Robert)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/SchumannR/O15/SchumannOp15No04/SchumannOp15No04.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=366",
+      "midi": "https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No04/SchumannOp15No04.mid"
+    },
+    "sha256": "ce4b418df80e3b406712103accc27a1256388569edd87e451a066a8959bfcc60",
+    "energy": 0
+  },
+  {
+    "id": "schumann-15-7",
+    "composer": "Robert Schumann",
+    "composer_death": 1856,
+    "title": "Träumerei, Op. 15 No. 7",
+    "composed": "1838",
+    "first_published": 1839,
+    "original_rights": {
+      "JP": "Historical composition; term elapsed even with applicable Allied wartime extensions.",
+      "US": "Historical composition published before 1931; no remaining ordinary term or restored term.",
+      "EU": "Historical composition; life plus 70 and applicable historical extensions elapsed."
+    },
+    "edition": "Leichte Stucke, 1900",
+    "midi_method": "Mutopia volunteer LilyPond transcription; published score-derived MIDI, not a recorded performance.",
+    "typesetter": "Ying-Chun Liu",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_basis": "Underlying composition and historical musical text are public domain in JP/US/EU; digital MIDI licensed separately as shown.",
+    "credit": "Robert Schumann, Träumerei, Op. 15 No. 7. Score MIDI: Ying-Chun Liu / Mutopia, CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=504",
+    "credit_required": false,
+    "review_date": "2026-12-14",
+    "references": {
+      "history": "https://imslp.org/wiki/Kinderszenen,_Op.15_(Schumann,_Robert)",
+      "typesetting": "https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/SchumannR/O15/SchumannOp15No07/SchumannOp15No07.ly",
+      "catalogue": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=504",
+      "midi": "https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No07/SchumannOp15No07.mid"
+    },
+    "sha256": "6e0045d5783ff28dedcf05813074fe407ca3846e5e2a7246f2793ac5614e4851",
+    "energy": 0
+  }
+]
