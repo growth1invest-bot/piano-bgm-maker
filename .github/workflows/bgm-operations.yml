@@ -13,7 +13,7 @@ on:
         required: true
         type: choice
         default: verify
-        options: [verify, approve, check, launch-check, setup, produce, weekly, pause, repair-disclosure]
+        options: [verify, approve, check, launch-check, setup, produce, weekly, pause, repair-disclosure, repair-playlists]
       resume_only:
         description: 'Produce only from the one saved private upload'
         type: boolean
@@ -39,7 +39,7 @@ jobs:
       (github.event_name == 'push' ||
       (github.event_name == 'schedule' && vars.BGM_ENABLED == 'true') ||
       (github.event_name == 'workflow_dispatch' &&
-      (contains(fromJSON('["setup","check","launch-check","verify","pause","repair-disclosure"]'), inputs.mode) ||
+      (contains(fromJSON('["setup","check","launch-check","verify","pause","repair-disclosure","repair-playlists"]'), inputs.mode) ||
       (inputs.mode == 'approve' && inputs.proof_reviewed) ||
       (vars.BGM_ENABLED == 'true' && contains(fromJSON('["produce","weekly"]'), inputs.mode)))))
     runs-on: ubuntu-24.04
@@ -80,7 +80,7 @@ jobs:
               if [[ "$CHANNEL_ENABLED" == true ]]; then echo 'Channel publication switch enabled.'; else echo 'Channel publication switch disabled.'; fi
               echo 'run=true' >> "$GITHUB_OUTPUT"
               ;;
-            check|verify|approve|repair-disclosure) echo 'run=true' >> "$GITHUB_OUTPUT" ;;
+            check|verify|approve|repair-disclosure|repair-playlists) echo 'run=true' >> "$GITHUB_OUTPUT" ;;
             *) exit 1 ;;
           esac
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6

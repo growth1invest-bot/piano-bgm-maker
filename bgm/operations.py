@@ -237,15 +237,16 @@ def register_playlist(state, yt, job):
     try:
         playlist_id = yt.add_to_playlist(job["video_id"], title,
                                         state.data.setdefault("playlist_registry", {}), job, state.save)
-    except PlaylistPending:
+    except PlaylistPending as error:
         job["playlist_pending"] = True
         state.save()
-        summarize("Playlist registration deferred pending YouTube reconciliation.")
+        summarize(f"Playlist registration deferred. {error}")
     else:
         job["playlist_id"] = playlist_id
         job.pop("playlist_pending", None)
         job.pop("playlist_insert_pending", None)
         state.save()
+        summarize("Playlist membership was confirmed by YouTube.")
 
 
 def repair_playlists(state, yt):
@@ -402,7 +403,7 @@ def pause(state, yt, now):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=("demo", "check", "launch-check", "verify", "approve", "produce", "weekly", "pause", "repair-disclosure", "show"))
+    parser.add_argument("mode", choices=("demo", "check", "launch-check", "verify", "approve", "produce", "weekly", "pause", "repair-disclosure", "repair-playlists", "show"))
     parser.add_argument("--work", type=Path, default=Path(".bgm-build"))
     parser.add_argument("--bank", type=Path)
     parser.add_argument("--state", type=Path)
@@ -453,6 +454,8 @@ def main():
         weekly(state, yt, now)
     elif args.mode == "pause":
         pause(state, yt, now)
+    elif args.mode == "repair-playlists":
+        repair_playlists(state, yt)
     elif args.mode == "repair-disclosure":
         repair_legacy_disclosure(state, yt)
     else:
