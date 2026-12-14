@@ -13,9 +13,13 @@ on:
         required: true
         type: choice
         default: verify
-        options: [verify, approve, check, launch-check, setup, produce, weekly, pause, repair-disclosure]
+        options: [verify, approve, check, launch-check, setup, produce, weekly, pause, repair-disclosure, classical-proof, classical-clear, reconcile]
       resume_only:
         description: 'Produce only from the one saved private upload'
+        type: boolean
+        default: false
+      classical_checks_reviewed:
+        description: 'I checked both classical private proofs for cleared Studio checks, disclosure and distribution rights'
         type: boolean
         default: false
       proof_reviewed:
@@ -39,8 +43,9 @@ jobs:
       (github.event_name == 'push' ||
       (github.event_name == 'schedule' && vars.BGM_ENABLED == 'true') ||
       (github.event_name == 'workflow_dispatch' &&
-      (contains(fromJSON('["setup","check","launch-check","verify","pause","repair-disclosure"]'), inputs.mode) ||
+      (contains(fromJSON('["setup","check","launch-check","verify","pause","repair-disclosure","classical-proof","reconcile"]'), inputs.mode) ||
       (inputs.mode == 'approve' && inputs.proof_reviewed) ||
+      (inputs.mode == 'classical-clear' && inputs.classical_checks_reviewed) ||
       (vars.BGM_ENABLED == 'true' && contains(fromJSON('["produce","weekly"]'), inputs.mode)))))
     runs-on: ubuntu-24.04
     environment: 5am-studio
@@ -80,7 +85,7 @@ jobs:
               if [[ "$CHANNEL_ENABLED" == true ]]; then echo 'Channel publication switch enabled.'; else echo 'Channel publication switch disabled.'; fi
               echo 'run=true' >> "$GITHUB_OUTPUT"
               ;;
-            check|verify|approve|repair-disclosure) echo 'run=true' >> "$GITHUB_OUTPUT" ;;
+            check|verify|approve|repair-disclosure|classical-proof|classical-clear|reconcile) echo 'run=true' >> "$GITHUB_OUTPUT" ;;
             *) exit 1 ;;
           esac
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -114,7 +119,7 @@ jobs:
           git config --local user.name 'github-actions[bot]'
           git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
       - name: Install media tools and verify source
-        if: steps.gate.outputs.run == 'true' && (env.BGM_MODE == 'produce' || env.BGM_MODE == 'verify')
+        if: steps.gate.outputs.run == 'true' && (env.BGM_MODE == 'produce' || env.BGM_MODE == 'verify' || env.BGM_MODE == 'classical-proof')
         env:
           BGM_LISTENING_PIANO: ${{ vars.BGM_LISTENING_PIANO }}
           BGM_LISTENING_STYLE: ${{ vars.BGM_LISTENING_STYLE }}
@@ -149,6 +154,7 @@ jobs:
           BGM_LISTENING_STYLE: ${{ vars.BGM_LISTENING_STYLE }}
           BGM_LISTENING_PIANO: ${{ vars.BGM_LISTENING_PIANO }}
           BGM_LISTENING_APPROVED_SHA256: ${{ vars.BGM_LISTENING_APPROVED_SHA256 }}
+          BGM_CLASSICAL_CHECKS_REVIEWED: ${{ inputs.classical_checks_reviewed }}
           BGM_RESUME_ONLY: ${{ inputs.resume_only }}
           BGM_PROOF_REVIEWED: ${{ inputs.proof_reviewed }}
         run: |

@@ -84,6 +84,7 @@ class PlaylistTest(TestCase):
         yt = Mock()
         yt.video.return_value = {"status": {"privacyStatus": "private"}}
         yt.add_to_playlist.side_effect = PlaylistPending("temporary")
+        yt.other_publications.return_value = []
         produce(state, yt, "produce", now, Path("."), Path("unused"), job["music_profile"])
         self.assertEqual(job["stage"], "scheduled")
         self.assertTrue(job["playlist_pending"])

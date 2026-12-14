@@ -4,6 +4,8 @@ import argparse
 import json
 import math
 import re
+import random
+from itertools import combinations
 import tempfile
 import wave
 from pathlib import Path
@@ -11,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from .art import fingerprint as image_fingerprint, scene, thumbnail
-from .classical_score import attack, catalog, events, perform, score
+from .classical_score import attack, catalog, events, fingerprint, perform, score
 from .media import ffmpeg, piano_wave, run
 from .piano import digest, identify, manifest as piano_manifest
 
@@ -69,6 +71,44 @@ def program(mode, minutes):
     if not 0.94 <= factor <= 1.07:
         raise ValueError("No curated program fits duration without excessive tempo changes")
     return [(pool[i][0], (pool[i][1] - TAIL)*factor + TAIL, factor) for i in selection]
+
+
+def varied_program(mode, minutes, identifier, history):
+    """Choose a distinct repertoire before spending runner time on synthesis."""
+    works = catalog()
+    keys = tuple(dict.fromkeys(PROGRAMS[mode] + PROGRAMS["A" if mode == "B" else "B"]))
+    pool = []
+    for key in keys:
+        work = works[key]
+        pool.append((work, audible_seconds(work), fingerprint(events(score(work)))))
+    old = [{c["source_contour"] for c in row.get("chapters", []) if "source_contour" in c} for row in history]
+    old = [contours for contours in old if contours]
+    rng = random.Random(identifier)
+    desired = minutes * 60
+    eligible = []
+    for size in range(6, min(13, len(pool))+1):
+        for selected in combinations(pool, size):
+            total = sum(duration for _, duration, _ in selected)
+            factor = (desired - size*TAIL) / total
+            if not 0.975 <= factor <= 1.025:
+                continue
+            contours = {contour for _, _, contour in selected}
+            if any(len(contours & earlier) / min(len(contours), len(earlier)) >= 0.8 for earlier in old):
+                continue
+            energy = sum(work["energy"] for work, _, _ in selected)
+            if energy / size > 1.35 or sum(work["energy"] == 0 for work, _, _ in selected) < 2:
+                continue
+            preferred = sum(work["id"] in PROGRAMS[mode] for work, _, _ in selected)
+            eligible.append((abs(factor-1)*150 + 2*(size-preferred) + rng.random()*7, factor, selected))
+    if not eligible:
+        raise ValueError("No sufficiently distinct reviewed classical suite fits the requested duration")
+    _, factor, selected = min(eligible, key=lambda row: row[0])
+    selected = list(selected)
+    quiet = [entry for entry in selected if entry[0]["energy"] == 0]
+    first, last = rng.sample(quiet, 2)
+    middle = [entry for entry in selected if entry not in (first, last)]
+    rng.shuffle(middle)
+    return [(work, duration*factor + TAIL, factor) for work, duration, _ in (first, *middle, last)]
 
 
 def stats(path):
@@ -185,9 +225,42 @@ def video(out, artwork, audio, total):
             "video_codec": "h264", "audio_codec": "aac", "sha256": digest(target)}
 
 
-def render(out, bank, mode, minutes=30, excerpt=False, with_video=False, history=()):
+def classical_image(mode, work, index, production_id=None):
+    seed = f"classical-{mode}-{work}"
+    if production_id:
+        seed = f"{seed}-{production_id}"
+    return scene(seed, index, "water" if mode == "B" else "ridge",
+                 (index//2 + (1 if mode == "B" else 0)) % 6)
+
+
+def check_art(chapters, history):
+    opening = int(chapters[0]["visual"], 16)
+    for row in history:
+        previous = row.get("chapters", [])
+        if previous and previous[0].get("visual"):
+            if (opening ^ int(previous[0]["visual"], 16)).bit_count() < 11:
+                raise ValueError("Opening image is too similar to an earlier dedicated-channel video")
+
+
+def render(out, bank, mode, minutes=30, excerpt=False, with_video=False, history=(),
+           production_id=None, *, approved_repertoire=False):
     _, piano = identify(bank)
     pieces = [(catalog()["satie-1"], 69.0, 1.0)] if excerpt else program(mode, minutes)
+    if production_id and not approved_repertoire:
+        pieces = varied_program(mode, minutes, production_id, history)
+    art_seed = production_id
+    if production_id:
+        first = pieces[0][0]["id"]
+        for attempt in range(24):
+            art_seed = f"{production_id}-{attempt}"
+            visual, _ = image_fingerprint(classical_image(mode, first, 0, art_seed))
+            try:
+                check_art([{"visual": visual}], history)
+            except ValueError:
+                continue
+            break
+        else:
+            raise ValueError("Could not find an opening image distinct from the channel history")
     out.mkdir(parents=True, exist_ok=False)
     chapters = []
     artwork = []
@@ -203,8 +276,7 @@ def render(out, bank, mode, minutes=30, excerpt=False, with_video=False, history
             wav, report = render_piece(bank, part, work, seconds, factor, mode, excerpt)
             paths.append(wav)
             (part / "performance.mid").replace(out / f"{index:02}-{work['id']}.mid")
-            image = scene(f"classical-{mode}-{work['id']}", index, "water" if mode == "B" else "ridge",
-                          (index//2 + (1 if mode == "B" else 0)) % 6)
+            image = classical_image(mode, work["id"], index, art_seed)
             visual, pixels = image_fingerprint(image)
             if index == 0:
                 thumbnail(image, LABELS[mode], minutes if not excerpt else 1, out / "thumbnail.jpg")
@@ -218,7 +290,16 @@ def render(out, bank, mode, minutes=30, excerpt=False, with_video=False, history
                              "visual": visual, "pixels": pixels})
             start += seconds
         check_similarity(chapters, history)
+        if production_id:
+            check_art(chapters, history)
         manifest = metadata(mode, minutes, chapters, piano, excerpt)
+        if production_id:
+            manifest["identifier"] = production_id
+            manifest["art_seed"] = art_seed
+            manifest["title"] = f"{LABELS[mode]} | {minutes} min · {production_id[-10:]}"
+            manifest["description"] += f"\nProduction ID: {production_id}"
+            if len(manifest["description"].encode()) > 5000:
+                raise ValueError("YouTube metadata length exceeded")
         listing = tmp / "audio.txt"
         listing.write_text("".join(f"file '{path.relative_to(tmp)}'\n" for path in paths))
         total = 69 if excerpt else minutes * 60

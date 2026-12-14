@@ -7,6 +7,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from . import classical, classical_live
 from .analytics import PACIFIC, collect, query, reporting
 from .art import fingerprint, scene, thumbnail
 from .editorial import THEMES, choose_duration, choose_theme, plan
@@ -14,12 +15,12 @@ from .media import render
 from .music import MUSIC_VERSION, STYLES
 from .piano import PIANOS, identify
 from .profile import REPO, active_profile
+from .scheduling import TARGETS, allocation, dated_records, fits
 from .state import State
 from .youtube import VIDEO_ID, PlaylistPending, YouTube
 
 DAYS = {0, 1, 3, 4, 5}  # Monday, Tuesday, Thursday, Friday and Saturday.
 PUBLISH_HOUR = 10  # 19:00 JST.
-PILOT_LIMIT = 20
 TIME_BUDGET = 24*60  # Reserved GitHub-hosted runner minutes per calendar month.
 RUN_MINUTES = 45
 
@@ -33,12 +34,13 @@ def summarize(message):
 
 
 def next_slot(now, records):
-    occupied = {row.get("publish_at", "")[:10] for row in records if row.get("publish_at")}
+    occupied = {when.date() for when, _ in dated_records(records)}
     earliest = now+timedelta(hours=2)
     for offset in range(32):
         day = earliest+timedelta(days=offset)
         candidate = day.replace(hour=PUBLISH_HOUR, minute=0, second=0, microsecond=0)
-        if candidate >= earliest and candidate.weekday() in DAYS and candidate.date().isoformat() not in occupied:
+        if (candidate >= earliest and candidate.weekday() in DAYS and candidate.date() not in occupied
+                and fits(candidate, records)):
             return candidate
     raise RuntimeError("No unoccupied publication slot")
 
@@ -170,28 +172,39 @@ def repair_legacy_disclosure(state, yt):
 
 def job_to_run(state, operation, now, review=None):
     records = list(state.data["jobs"].values())
-    if review and any(job["mode"] == operation and job.get("music_profile") != review
-                      and job.get("upload_url") and not job.get("video_id") for job in records):
-        raise RuntimeError("An unconfirmed earlier upload must be reconciled before creating a new video")
-    pending = [job for job in records if job["mode"] == operation and job.get("music_profile") == review
-               and job["stage"] not in
-               ("scheduled", "verified", "quality_rejected", "paused", "abandoned")]
+    pending = [job for job in records if job["mode"] == operation
+               and job["stage"] not in ("scheduled", "verified", "quality_rejected", "paused", "abandoned")]
+    if operation != "produce":
+        if review and any(job.get("music_profile") != review and job.get("upload_url")
+                          and not job.get("video_id") for job in pending):
+            raise RuntimeError("An unconfirmed earlier upload must be reconciled before creating a new video")
+        pending = [job for job in pending if job.get("music_profile") == review]
     if pending:
         if len(pending) > 1:
             raise RuntimeError("Multiple pending productions in the state")
+        if not pending[0].get("classical_profile") and pending[0].get("music_profile") != review:
+            raise RuntimeError("Pending production differs from the approved jazz profile")
         return pending[0]
     existing = proof_job(state, state.data.get("private_video_id")) if state.data.get("private_video_id") else None
     if operation == "verify" and existing and existing.get("music_profile") == review:
         return None
     slot = now.date().isoformat()
     identifier = f"5am-{operation}-{slot}" if review is None else f"5am-v{MUSIC_VERSION}-{operation}-{slot}"
-    if identifier in state.data["jobs"]:
+    if identifier in state.data["jobs"] or any(
+            row["mode"] == "produce" and row["identifier"].endswith(slot) for row in records if operation == "produce"):
         return None
-    recent = sum(row["stage"] == "scheduled" and
-                 datetime.fromisoformat(row["publish_at"]).date() > now.date()-timedelta(days=30)
-                 for row in records)
-    if operation == "produce" and recent >= PILOT_LIMIT:
-        return None
+    key = "jazz"
+    if operation == "produce" and review:
+        candidate = next_slot(now, records)
+        cleared = classical_live.eligible(state)
+        keys = [key for key in TARGETS if key == "jazz" or key in cleared]
+        key = allocation(records, keys, candidate)
+    if key != "jazz":
+        job = {"identifier": identifier, "theme": "focus", "mode": operation, "stage": "planned",
+               "plan": {"minutes": 30}, "classical_profile": key, "classical_review": classical_live.profile(key)}
+        state.data["jobs"][identifier] = job
+        state.save()
+        return job
     history = state.data["analytics"]
     scheduled = [row for row in records if row["stage"] == "scheduled"]
     analytics = history.get("first_14_days", {})
@@ -233,7 +246,8 @@ def reconcile_publications(state, yt, now):
         raise RuntimeError("A scheduled video did not become public. Verify YouTube Studio and the API project audit.")
 
 def register_playlist(state, yt, job):
-    title = job.setdefault("playlist_title", f"5AM STUDIO | {THEMES[job['theme']][1]}")
+    name = "Classical Piano for Focus | 作業用クラシック" if job.get("classical_profile") else f"5AM STUDIO | {THEMES[job['theme']][1]}"
+    title = job.setdefault("playlist_title", name)
     try:
         playlist_id = yt.add_to_playlist(job["video_id"], title,
                                         state.data.setdefault("playlist_registry", {}), job, state.save)
@@ -255,9 +269,9 @@ def repair_playlists(state, yt):
         register_playlist(state, yt, job)
 
 
-def produce(state, yt, operation, now, work, bank, review, *, resume_only=False):
+def produce(state, yt, operation, now, work, bank, review, *, resume_only=False, proof_profile=None):
     actual, _ = identify(bank)
-    if actual != review["piano"]:
+    if actual != ("yamaha" if proof_profile else review["piano"]):
         raise RuntimeError("Rendered piano differs from the approved 30-minute profile")
     if operation == "produce":
         initial_gate(state, yt, review)
@@ -274,6 +288,11 @@ def produce(state, yt, operation, now, work, bank, review, *, resume_only=False)
         if status.get("privacyStatus") != "private" or status.get("publishAt"):
             raise RuntimeError("Resume requires an unscheduled private upload")
         summarize("Resuming the saved dedicated-channel private upload; no new upload will be made.")
+    elif proof_profile:
+        job = classical_live.prepare_proof(state, proof_profile, now)
+        if job["stage"] == "verified":
+            classical_proof_summary(classical_live.check_proof(state, yt, proof_profile))
+            return
     else:
         job = job_to_run(state, operation, now, review)
     if job is None:
@@ -285,6 +304,12 @@ def produce(state, yt, operation, now, work, bank, review, *, resume_only=False)
                 return
         summarize("No new production slot. The proof, daily slot or rolling 30-day cap is already accounted for.")
         return
+    is_classical = bool(job.get("classical_profile"))
+    if is_classical:
+        if actual != "yamaha":
+            raise RuntimeError("The classical profile requires the approved Yamaha piano")
+        if operation == "produce":
+            classical_live.release_gate(state, yt, job)
     run_key = os.environ.get("GITHUB_RUN_ID", now.isoformat())+"."+os.environ.get("GITHUB_RUN_ATTEMPT", "1")
     if not reserve(state, now, run_key):
         summarize("Monthly production runtime reserve reached. No render or upload started.")
@@ -294,16 +319,25 @@ def produce(state, yt, operation, now, work, bank, review, *, resume_only=False)
         uploaded = yt.video(job["video_id"])
         if not job.get("thumbnail_set"):
             path.mkdir(parents=True, exist_ok=False)
-            metadata = job["plan"]
-            image = scene(metadata["identifier"], 0, metadata["motif"], metadata["palette"])
-            if fingerprint(image)[1] != job["chapters"][0]["pixels"]:
-                raise RuntimeError("Regenerated thumbnail background differs from the approved scene")
-            thumbnail(image, metadata["thumbnail_label"], metadata["minutes"], path/"thumbnail.jpg")
+            if is_classical:
+                classical_live.thumbnail(job, path/"thumbnail.jpg")
+            else:
+                metadata = job["plan"]
+                image = scene(metadata["identifier"], 0, metadata["motif"], metadata["palette"])
+                if fingerprint(image)[1] != job["chapters"][0]["pixels"]:
+                    raise RuntimeError("Regenerated thumbnail background differs from the approved scene")
+                thumbnail(image, metadata["thumbnail_label"], metadata["minutes"], path/"thumbnail.jpg")
     else:
         history = [row for row in state.data["jobs"].values() if row is not job and row.get("quality")]
         started = datetime.now(timezone.utc)
         try:
-            manifest = render(job["plan"], path, bank, history)
+            if is_classical:
+                manifest = classical_live.render(job, path, bank, history)
+                job["art_seed"] = manifest["art_seed"]
+                job["plan"]["title"] = manifest["title"]
+            else:
+                manifest = render(job["plan"], path, bank, [row for row in history if not row.get("classical_profile")])
+                classical.check_art(manifest["chapters"], [row for row in history if row.get("classical_profile")])
         except ValueError as error:
             if job.get("upload_url") or job.get("video_id"):
                 raise
@@ -337,6 +371,11 @@ def produce(state, yt, operation, now, work, bank, review, *, resume_only=False)
         yt.set_thumbnail(video_id, path/"thumbnail.jpg")
         job["thumbnail_set"] = True
         state.save()
+    if proof_profile:
+        job["stage"] = "verified"
+        state.save()
+        classical_proof_summary(classical_live.check_proof(state, yt, proof_profile))
+        return
     if operation == "verify":
         job["stage"] = "verified"
         state.data["private_video_id"] = video_id
@@ -345,16 +384,28 @@ def produce(state, yt, operation, now, work, bank, review, *, resume_only=False)
         return
     if not job.get("playlist_id"):
         register_playlist(state, yt, job)
-    if not job.get("publish_at") or (not existing.get("publishAt")
-                                    and datetime.fromisoformat(job["publish_at"]) <= datetime.now(timezone.utc)):
-        others = [row for row in state.data["jobs"].values() if row is not job]
-        when = next_slot(datetime.now(timezone.utc), others)
-        job["publish_at"] = when.isoformat()
+    others = [row for row in state.data["jobs"].values() if row is not job]
+    known = {row["video_id"] for row in state.data["jobs"].values() if row.get("video_id")}
+    others += yt.other_publications(known)
+    clock = datetime.now(timezone.utc)
+    saved = datetime.fromisoformat(job["publish_at"]) if job.get("publish_at") else None
+    if existing.get("publishAt"):
+        if saved != datetime.fromisoformat(existing["publishAt"].replace("Z", "+00:00")):
+            raise RuntimeError("Saved and YouTube publication dates do not match")
+    elif not saved or saved <= clock or not fits(saved, others) or any(
+            when.date() == saved.date() for when, _ in dated_records(others)):
+        job["publish_at"] = next_slot(clock, others).isoformat()
         state.save()
     yt.schedule(video_id, datetime.fromisoformat(job["publish_at"]), receipt)
     job["stage"] = "scheduled"
     state.save()
     summarize(f"Quality passed. A dedicated-channel video was scheduled for {job['publish_at']}.")
+
+
+def classical_proof_summary(job):
+    mode = job["classical_review"]["mode"]
+    summarize(f"Classical {mode} passed private upload, audio/video quality and AI disclosure checks.")
+    summarize(f"[Classical {mode}: Studio copyright checks](https://studio.youtube.com/video/{job['video_id']}/edit)")
 
 
 def weekly(state, yt, now):
@@ -402,7 +453,7 @@ def pause(state, yt, now):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=("demo", "check", "launch-check", "verify", "approve", "produce", "weekly", "pause", "repair-disclosure", "show"))
+    parser.add_argument("mode", choices=("demo", "check", "launch-check", "verify", "approve", "produce", "weekly", "pause", "repair-disclosure", "classical-proof", "classical-clear", "reconcile", "show"))
     parser.add_argument("--work", type=Path, default=Path(".bgm-build"))
     parser.add_argument("--bank", type=Path)
     parser.add_argument("--state", type=Path)
@@ -453,6 +504,16 @@ def main():
         weekly(state, yt, now)
     elif args.mode == "pause":
         pause(state, yt, now)
+    elif args.mode == "classical-proof":
+        review = listening_profile(state, readonly=True)
+        for key in classical_live.APPROVED:
+            produce(state, yt, args.mode, now, args.work, args.bank, review, proof_profile=key)
+    elif args.mode == "classical-clear":
+        classical_live.clearance(state, yt, now)
+        summarize("Private Studio and distribution rights clearance recorded for classical A and B.")
+    elif args.mode == "reconcile":
+        reconcile_publications(state, yt, now)
+        summarize("Scheduled publications were reconciled against current YouTube status.")
     elif args.mode == "repair-disclosure":
         repair_legacy_disclosure(state, yt)
     else:

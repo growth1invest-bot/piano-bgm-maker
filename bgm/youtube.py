@@ -146,6 +146,28 @@ class YouTube:
                 return video_id
         return None
 
+    def other_publications(self, known):
+        """Include manual publications on this dedicated channel in the shared window."""
+        uploads = self.channel["contentDetails"]["relatedPlaylists"]["uploads"]
+        ids = list(dict.fromkeys(row["contentDetails"]["videoId"] for row in self.pages(
+            "playlistItems", {"part": "contentDetails", "playlistId": uploads, "maxResults": 50}, limit=40)
+                                 if row["contentDetails"]["videoId"] not in known))
+        records = []
+        for start in range(0, len(ids), 50):
+            batch = ids[start:start+50]
+            rows = self.data("GET", "videos", params={"part": "snippet,status", "id": ",".join(batch)})["items"]
+            for row in rows:
+                if row["id"] not in batch or row["snippet"]["channelId"] != self.expected:
+                    raise RuntimeError("Publication inventory returned a different channel or video")
+                status = row["status"]
+                value = status.get("publishAt")
+                if status["privacyStatus"] == "public":
+                    value = row["snippet"]["publishedAt"]
+                if value:
+                    recorded = datetime.fromisoformat(value.replace("Z", "+00:00"))
+                    records.append({"publish_at": recorded.astimezone(timezone.utc).isoformat(), "stage": "external"})
+        return records
+
     def private_upload(self, job, manifest, path, save):
         if job.get("video_id"):
             return self.video(job["video_id"])
