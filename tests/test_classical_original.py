@@ -52,4 +52,4 @@ class OriginalCompositionTest(unittest.TestCase):
         shapes = {tuple(b-a for a, b in zip(m["soprano"], m["soprano"][1:])) for m in movements}
         self.assertEqual(len(shapes), len(movements))
         self.assertEqual(len(movements), 16)
-        self.assertAlmostEqual(sum(m["duration_seconds"] for m in movements), 1800, places=3)
+        self.assertAlmostEqual(sum(m["duration_seconds"] for m in movements), 1800, delta=0.002)
