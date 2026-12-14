@@ -39,6 +39,10 @@ class APIError(RuntimeError):
         super().__init__(f"YouTube API {operation}: HTTP {status} {reason}".strip())
 
 
+class PlaylistPending(RuntimeError):
+    """Playlist indexing or an uncertain write requires later reconciliation."""
+
+
 def allowed_url(url, hosts):
     target = urlparse(url)
     if (target.scheme != "https" or target.netloc not in hosts or target.fragment
@@ -248,25 +252,105 @@ class YouTube:
              params={"videoId": video_id, "uploadType": "media"},
              headers={"Content-Type": "image/jpeg"}, data=path.read_bytes())
 
-    def add_to_playlist(self, video_id, title):
-        self.video(video_id)
-        matching = [item for item in self.pages("playlists", {"part": "snippet,status", "mine": "true", "maxResults": 50})
-                    if item["snippet"]["title"] == title]
-        if len(matching) > 1:
+    @staticmethod
+    def playlist_transient(error):
+        return (error.status in RETRYABLE | {0}
+                or (error.status == 404 and error.reason == "playlistNotFound"))
+
+    def playlist_read(self, read):
+        for delay in (0, 1, 2, 4):
+            if delay:
+                time.sleep(delay)
+            try:
+                return read()
+            except APIError as error:
+                if not self.playlist_transient(error):
+                    raise
+        raise PlaylistPending("Playlist lookup temporarily unavailable")
+
+    def owned_playlist(self, playlist, title):
+        snippet = playlist["snippet"]
+        if (snippet["channelId"] != self.expected or snippet["title"] != title
+                or playlist["status"]["privacyStatus"] != "public"):
+            raise RuntimeError("Playlist ownership, title or visibility mismatch")
+        return playlist["id"]
+
+    def playlist_by_title(self, title):
+        rows = [row for row in self.pages("playlists", {"part": "snippet,status", "mine": "true", "maxResults": 50})
+                if row["snippet"]["title"] == title]
+        if len(rows) > 1:
             raise RuntimeError("Duplicate playlist title in the dedicated channel")
-        if matching:
-            playlist = matching[0]
-        else:
-            playlist = self.data("POST", "playlists", retry=False, params={"part": "snippet,status"},
-                                 json={"snippet": {"title": title}, "status": {"privacyStatus": "public"}})
-        if playlist["snippet"]["channelId"] != self.expected or playlist["status"]["privacyStatus"] != "public":
-            raise RuntimeError("Playlist ownership or visibility check failed")
-        playlist_id = playlist["id"]
-        params = {"part": "id", "playlistId": playlist_id, "videoId": video_id}
-        if not self.data("GET", "playlistItems", params=params).get("items"):
+        return self.owned_playlist(rows[0], title) if rows else None
+
+    def resolve_playlist(self, title, registry, save):
+        record = registry.get(title)
+        if record and record.get("id"):
+            playlist_id = record["id"]
+            def read():
+                rows = self.data("GET", "playlists", retry=False, params={
+                    "part": "snippet,status", "id": playlist_id})["items"]
+                if not rows:
+                    raise APIError("playlists", 404, "playlistNotFound")
+                if len(rows) != 1 or rows[0]["id"] != playlist_id:
+                    raise RuntimeError("Unexpected playlist lookup result")
+                return self.owned_playlist(rows[0], title)
+            return self.playlist_read(read)
+        playlist_id = self.playlist_read(lambda: self.playlist_by_title(title))
+        if not playlist_id:
+            if record:
+                raise PlaylistPending("Playlist creation result has not become visible")
+            registry[title] = {"creating": True}
+            save()
+            try:
+                row = self.data("POST", "playlists", retry=False, params={"part": "snippet,status"},
+                                json={"snippet": {"title": title}, "status": {"privacyStatus": "public"}})
+            except APIError as error:
+                if not self.playlist_transient(error):
+                    del registry[title]
+                    save()
+                    raise
+                playlist_id = self.playlist_read(lambda: self.playlist_by_title(title))
+                if not playlist_id:
+                    raise PlaylistPending("Playlist creation result is uncertain") from None
+            else:
+                playlist_id = self.owned_playlist(row, title)
+        registry[title] = {"id": playlist_id}
+        save()
+        return playlist_id
+
+    def add_to_playlist(self, video_id, title, registry, job, save):
+        self.video(video_id)
+        playlist_id = self.resolve_playlist(title, registry, save)
+        params = {"part": "snippet", "playlistId": playlist_id, "videoId": video_id}
+
+        def contains():
+            rows = list(self.pages("playlistItems", params))
+            if len(rows) > 1:
+                raise RuntimeError("Duplicate video entries in the dedicated playlist")
+            if rows and (rows[0]["snippet"]["playlistId"] != playlist_id
+                         or rows[0]["snippet"]["resourceId"]["videoId"] != video_id):
+                raise RuntimeError("Unexpected playlist membership")
+            return bool(rows)
+
+        if self.playlist_read(contains):
+            return playlist_id
+        if job.get("playlist_insert_pending"):
+            raise PlaylistPending("Playlist item write has not become visible")
+        job["playlist_insert_pending"] = playlist_id
+        save()
+        try:
             self.data("POST", "playlistItems", retry=False, params={"part": "snippet"},
                       json={"snippet": {"playlistId": playlist_id,
                                         "resourceId": {"kind": "youtube#video", "videoId": video_id}}})
+        except APIError as error:
+            uncertain = error.status == 0 or error.status == 408 or error.status >= 500
+            if not uncertain:
+                job.pop("playlist_insert_pending")
+                save()
+            if not self.playlist_transient(error) and error.reason != "videoAlreadyInPlaylist":
+                raise
+        if not self.playlist_read(contains):
+            raise PlaylistPending("Playlist membership could not yet be confirmed")
         return playlist_id
 
     @staticmethod

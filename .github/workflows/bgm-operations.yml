@@ -14,6 +14,10 @@ on:
         type: choice
         default: verify
         options: [verify, approve, check, launch-check, setup, produce, weekly, pause, repair-disclosure]
+      resume_only:
+        description: 'Produce only from the one saved private upload'
+        type: boolean
+        default: false
       proof_reviewed:
         description: 'I watched the private proof in YouTube Studio and checked rights and disclosure (approve only)'
         type: boolean
@@ -145,8 +149,11 @@ jobs:
           BGM_LISTENING_STYLE: ${{ vars.BGM_LISTENING_STYLE }}
           BGM_LISTENING_PIANO: ${{ vars.BGM_LISTENING_PIANO }}
           BGM_LISTENING_APPROVED_SHA256: ${{ vars.BGM_LISTENING_APPROVED_SHA256 }}
+          BGM_RESUME_ONLY: ${{ inputs.resume_only }}
           BGM_PROOF_REVIEWED: ${{ inputs.proof_reviewed }}
         run: |
-          python -m bgm.operations "$BGM_MODE" --remote \
+          args=()
+          if [[ "$BGM_RESUME_ONLY" == true ]]; then args+=(--resume-only); fi
+          python -m bgm.operations "$BGM_MODE" --remote "${args[@]}" \
             --state "$RUNNER_TEMP/bgm-state/state.enc" --work "$RUNNER_TEMP/bgm-build" \
             --bank "${BGM_BANK_PATH:-/dev/null}"
