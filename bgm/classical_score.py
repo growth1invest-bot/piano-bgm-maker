@@ -112,6 +112,8 @@ def perform(midi, destination, mode, factor=1.0, source=""):
         if attack(msg):
             top_at[seconds] = max(top_at.get(seconds, 0), msg.note)
     last_seconds = max(seconds for _, seconds, _ in notes)
+    written_velocities = {msg.velocity for _, _, msg in original if attack(msg)}
+    velocity_is_placeholder = written_velocities == {127}
     last_tick = 0
     attack_velocities = []
     for _, seconds, msg in notes:
@@ -122,7 +124,8 @@ def perform(midi, destination, mode, factor=1.0, source=""):
         if attack(msg):
             ending = min(1.0, seconds / 3, max(0.0, (last_seconds - seconds) / 5))
             voice = 3 if msg.note == top_at[seconds] and msg.note >= 65 else -1
-            velocity = (msg.velocity * 0.56 + 15 if mode == "B" else msg.velocity * 0.71 + 7)
+            written_touch = 78 if velocity_is_placeholder else msg.velocity
+            velocity = (written_touch * 0.56 + 15 if mode == "B" else written_touch * 0.71 + 7)
             velocity += voice + math.cos(phase) * (2 if mode == "A" else 3) - (1 - ending) * 5
             value = max(23, min(91, round(velocity)))
             msg = msg.copy(velocity=value)
@@ -145,6 +148,7 @@ def perform(midi, destination, mode, factor=1.0, source=""):
     return {"source_contour": fingerprint(original), "notes": len(attack_velocities),
             "verified_note_sequence": True, "max_timing_residual_ms": round(max(errors)*1000, 3),
             "max_phrase_tempo_change_pct": round(max(0.031, 0.045 if mode != "A" else 0) * math.tau / 14 * 100, 2),
+            "first_attack_seconds": round(onset_times[0], 5),
             "max_attack_gap_seconds": round(max_attack_gap, 3), "velocity_min": min(attack_velocities),
             "velocity_max": max(attack_velocities), "score_seconds": round(last_tick / 1920, 4),
             "arrangement": "source pitches and form; shaped piano touch" if mode == "A" else

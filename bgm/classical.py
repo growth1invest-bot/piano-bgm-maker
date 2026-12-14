@@ -34,7 +34,8 @@ def audible_seconds(work):
     last_attack = max(seconds for _, seconds, msg in clock if attack(msg))
     end = clock[-1][1]
     # Retain a faded piano decay but avoid an extended silent digital hold after the final note.
-    return min(end, last_attack + 4.4)
+    first_attack = min(seconds for _, seconds, msg in clock if attack(msg))
+    return min(end, last_attack + 4.4) - first_attack
 
 
 def program(mode, minutes):
@@ -100,7 +101,9 @@ def render_piece(bank, directory, work, seconds, factor, mode, excerpt):
     piano_wave(bank, directory / "performance.mid", raw)
     trimmed = directory / "trimmed.wav"
     fade_at = max(0, seconds - (1.6 if excerpt else 0.65))
-    ffmpeg("-i", raw, "-af", f"apad,atrim=duration={seconds:.6f},afade=d=0.15,"
+    lead = performance["first_attack_seconds"]
+    ffmpeg("-i", raw, "-af", f"atrim=start={lead:.6f},asetpts=PTS-STARTPTS,apad,"
+           f"atrim=duration={seconds:.6f},afade=d=0.15,"
            f"afade=t=out:st={fade_at:.6f}:d={seconds-fade_at:.6f}", "-c:a", "pcm_s16le", trimmed)
     raw.unlink()
     measured = stats(trimmed)
