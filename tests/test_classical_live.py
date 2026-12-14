@@ -6,8 +6,8 @@ from unittest.mock import Mock, patch
 
 from bgm.classical import catalog, program, varied_program
 from bgm.classical_live import APPROVED, clearance, eligible, prepare_proof, profile, release_gate
-from bgm.classical_score import events, fingerprint, score
-from bgm.operations import next_slot
+from bgm.classical_score import claims_ledger, events, fingerprint, require_no_claim, score
+from bgm.operations import job_to_run, next_slot
 from bgm.scheduling import TARGETS, allocation, fits
 
 NOW = datetime(2026, 12, 14, 10, tzinfo=timezone.utc)
@@ -40,7 +40,8 @@ class SharedLimitsTest(TestCase):
             when = datetime.fromisoformat(row["publish_at"])
             self.assertTrue(fits(when, [r for r in records if r is not row]))
 
-    def test_programs_vary_against_both_private_proofs(self):
+    @patch("bgm.classical.claims_ledger", return_value={"claims": {}})
+    def test_programs_vary_against_both_private_proofs(self, ledger):
         approved = []
         for mode in "AB":
             approved.append({"chapters": [{"source_contour": fingerprint(events(score(work)))}
@@ -55,6 +56,9 @@ class SharedLimitsTest(TestCase):
 
 class ClassicalClearanceTest(TestCase):
     def setUp(self):
+        patcher = patch("bgm.classical_live.claims_ledger", return_value={"publication_hold": False})
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.state = Mock(data={"jobs": {}, "music_profile": {"style": "jazz"}})
         self.yt = Mock(expected="dedicated")
         self.yt.disclosure_confirmed.return_value = True
@@ -83,3 +87,35 @@ class ClassicalClearanceTest(TestCase):
             with self.assertRaisesRegex(RuntimeError, "disclosure"):
                 clearance(self.state, self.yt, NOW)
         self.assertEqual(eligible(self.state), [])
+
+
+class ActiveRightsHoldTest(TestCase):
+    def test_reported_scores_are_excluded_at_selection_and_render_gate(self):
+        blocked = set(claims_ledger()["claims"])
+        self.assertEqual(blocked, {"bach-853", "debussy-clair", "satie-2", "satie-3", "beethoven-13"})
+        for mode in "AB":
+            for parts in (program(mode, 30), varied_program(mode, 30, "hold-check", [])):
+                self.assertFalse({work["id"] for work, _, _ in parts} & blocked)
+        with self.assertRaisesRegex(ValueError, "Content ID hold"):
+            require_no_claim(["bach-853", "satie-1"])
+
+    def test_hold_overrides_existing_receipts_and_blocks_clearance(self):
+        receipts = {key: {"review": profile(key)} for key in APPROVED}
+        state = Mock(data={"jobs": {}, "classical_clearance": receipts})
+        yt = Mock()
+        self.assertEqual(eligible(state), [])
+        with patch.dict(os.environ, {"BGM_CLASSICAL_CHECKS_REVIEWED": "true"}):
+            with self.assertRaisesRegex(RuntimeError, "Content ID hold"):
+                clearance(state, yt, NOW)
+        with self.assertRaisesRegex(RuntimeError, "Content ID hold"):
+            release_gate(state, yt, {"classical_profile": "classical-b"})
+        state.save.assert_not_called()
+
+    def test_pending_classical_does_not_block_same_day_jazz(self):
+        identifier = "5am-v2-produce-2026-12-14"
+        job = {"identifier": identifier, "classical_profile": "classical-a", "mode": "produce", "stage": "planned"}
+        state = Mock(data={"analytics": {}, "jobs": {identifier: job}})
+        selected = job_to_run(state, "produce", NOW, {"style": "jazz"})
+        self.assertNotIn("classical_profile", selected)
+        self.assertNotEqual(selected["identifier"], identifier)
+        self.assertIs(state.data["jobs"][identifier], job)

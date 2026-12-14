@@ -118,6 +118,8 @@ def launch_check(state, yt, profile, now):
             if status.get("privacyStatus") != "private" or status.get("publishAt"):
                 raise RuntimeError("An earlier rejected proof is not unscheduled and private")
     summarize("Earlier rejected proof uploads on record remain private and unscheduled.")
+    if classical_live.audit_hold(state, yt):
+        summarize("Classical A/B Content ID hold is active; saved classical videos are private and unscheduled.")
     end = now.astimezone(PACIFIC).date()-timedelta(days=3)
     query(yt, end-timedelta(days=6), end, "views")
     reporting(yt, "GET", "/jobs", params={"pageSize": 1})
@@ -172,7 +174,10 @@ def repair_legacy_disclosure(state, yt):
 
 def job_to_run(state, operation, now, review=None):
     records = list(state.data["jobs"].values())
-    pending = [job for job in records if job["mode"] == operation
+    hold = operation == "produce" and classical_live.claims_ledger()["publication_hold"]
+    active_records = [job for job in records if not hold or not job.get("classical_profile")
+                      or job["stage"] == "scheduled"]
+    pending = [job for job in active_records if job["mode"] == operation
                and job["stage"] not in ("scheduled", "verified", "quality_rejected", "paused", "abandoned")]
     if operation != "produce":
         if review and any(job.get("music_profile") != review and job.get("upload_url")
@@ -190,12 +195,14 @@ def job_to_run(state, operation, now, review=None):
         return None
     slot = now.date().isoformat()
     identifier = f"5am-{operation}-{slot}" if review is None else f"5am-v{MUSIC_VERSION}-{operation}-{slot}"
+    if hold and identifier in state.data["jobs"] and state.data["jobs"][identifier].get("classical_profile"):
+        identifier = f"5am-v{MUSIC_VERSION}-produce-jazz-{slot}"
     if identifier in state.data["jobs"] or any(
-            row["mode"] == "produce" and row["identifier"].endswith(slot) for row in records if operation == "produce"):
+            row["mode"] == "produce" and row["identifier"].endswith(slot) for row in active_records if operation == "produce"):
         return None
     key = "jazz"
     if operation == "produce" and review:
-        candidate = next_slot(now, records)
+        candidate = next_slot(now, active_records)
         cleared = classical_live.eligible(state)
         keys = [key for key in TARGETS if key == "jazz" or key in cleared]
         key = allocation(records, keys, candidate)
@@ -210,7 +217,7 @@ def job_to_run(state, operation, now, review=None):
     analytics = history.get("first_14_days", {})
     theme = "focus" if operation == "verify" else choose_theme(scheduled, analytics, now.date())
     duration = 30 if operation == "verify" else choose_duration(scheduled, analytics, theme)
-    titles = [row["plan"]["title"] for row in records]
+    titles = [row["plan"]["title"] for row in records if row.get("plan", {}).get("title")]
     metadata = plan(identifier, theme, duration, titles, history.get("search_terms", ()))
     job = {"identifier": identifier, "theme": theme, "mode": operation, "stage": "planned", "plan": metadata}
     if review:

@@ -3,7 +3,7 @@
 import os
 
 from . import classical
-from .classical_score import ROOT
+from .classical_score import ROOT, claims_ledger, require_no_claim
 from .piano import digest
 
 APPROVAL_SOURCE = "https://github.com/growth1invest-bot/piano-bgm-maker/issues/3#issuecomment-7688973361"
@@ -11,6 +11,22 @@ APPROVED = {
     "classical-a": ("A", "8de97396d2403173f85d22c5b8f7e1ea13e597e8eb293376ca70b34b0483c076"),
     "classical-b": ("B", "112bf461a6a9d099417ef549d529ce08bae19dfe9316389608c9d09e3edfe4a9"),
 }
+
+
+def require_publication_open():
+    if claims_ledger()["publication_hold"]:
+        raise RuntimeError("Classical A/B are on Content ID hold")
+
+
+def audit_hold(state, yt):
+    if not claims_ledger()["publication_hold"]:
+        return False
+    for row in state.data["jobs"].values():
+        if row.get("classical_profile") in APPROVED and row.get("video_id"):
+            status = yt.video(row["video_id"])["status"]
+            if status.get("privacyStatus") != "private" or status.get("publishAt"):
+                raise RuntimeError("Classical video is public or scheduled during the Content ID hold")
+    return True
 
 
 def profile(key):
@@ -21,6 +37,7 @@ def profile(key):
 
 
 def prepare_proof(state, key, now):
+    require_publication_open()
     row = profile(key)
     profiles = state.data.setdefault("classical_profiles", {})
     stored = profiles.get(key)
@@ -62,6 +79,7 @@ def check_proof(state, yt, key):
 
 
 def clearance(state, yt, now):
+    require_publication_open()
     if os.environ.get("BGM_CLASSICAL_CHECKS_REVIEWED") != "true":
         raise RuntimeError("Explicit Studio and distribution rights confirmation is required")
     receipts = {}
@@ -75,10 +93,14 @@ def clearance(state, yt, now):
 
 
 def eligible(state):
+    if claims_ledger()["publication_hold"]:
+        return []
     return [key for key in APPROVED if state.data.get("classical_clearance", {}).get(key, {}).get("review") == profile(key)]
 
 
 def release_gate(state, yt, job):
+    require_publication_open()
+    require_no_claim(chapter["id"] for chapter in job.get("chapters", []))
     key = job["classical_profile"]
     verified = check_proof(state, yt, key)
     receipt = state.data.get("classical_clearance", {}).get(key, {})
@@ -88,6 +110,7 @@ def release_gate(state, yt, job):
 
 
 def render(job, out, bank, history):
+    require_publication_open()
     key = job["classical_profile"]
     if job["classical_review"] != profile(key):
         raise RuntimeError("Classical production differs from its approved profile and rights catalog")
