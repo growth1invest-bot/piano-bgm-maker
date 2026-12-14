@@ -81,6 +81,14 @@ class ClassicalClearanceTest(TestCase):
         with self.assertRaisesRegex(RuntimeError, "clearance"):
             release_gate(self.state, self.yt, job)
 
+    def test_review_cannot_reuse_a_proof_with_a_quarantined_work(self):
+        self.state.data["jobs"]["5am-proof-classical-a-2026-12-14"]["chapters"] = [{"id": "satie-3"}]
+        with patch.dict(os.environ, {"BGM_CLASSICAL_CHECKS_REVIEWED": "true"}):
+            with self.assertRaisesRegex(ValueError, "Content ID hold"):
+                clearance(self.state, self.yt, NOW)
+        self.yt.video.assert_not_called()
+        self.assertEqual(eligible(self.state), [])
+
     def test_failed_second_proof_records_no_clearance(self):
         self.yt.disclosure_confirmed.side_effect = [True, False]
         with patch.dict(os.environ, {"BGM_CLASSICAL_CHECKS_REVIEWED": "true"}):

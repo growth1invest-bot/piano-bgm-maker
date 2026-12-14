@@ -1,0 +1,56 @@
+name: BGM original composition review
+on:
+  pull_request:
+    paths:
+      - 'bgm/classical_original.py'
+      - 'tests/test_classical_original.py'
+      - '.github/workflows/bgm-original-review.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: >-
+      github.repository == 'growth1invest-bot/piano-bgm-maker' &&
+      github.event.repository.private == false &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.head_ref == 'codex/classical-original-studies' &&
+      github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install sources and validate tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fluidsynth fonts-dejavu-core
+          python -m pip install -r requirements-bgm.txt
+          python -m unittest discover -s tests -v
+          scripts/fetch_bgm_soundfont.sh "$RUNNER_TEMP/classical-assets" yamaha
+      - name: Render the two original styles and the rights-checked arrangement study
+        run: |
+          bank="$RUNNER_TEMP/classical-assets/SalamanderGrandPiano-V3+20200602.sf2"
+          root="$RUNNER_TEMP/rights-review"
+          python -m bgm.classical_original "$root/period" "$bank" --style period --seed dawn-study
+          python -m bgm.classical_original "$root/jazz" "$bank" --style chamber-jazz --seed evening-study
+          python -m bgm.classical "$root/satie1" "$bank" --mode C --excerpt
+          python -m bgm.classical_original "$root/suite" "$bank" --style period --seed quiet-movements --suite
+      - name: Upload original orchestration studies and QA
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: 5AM-STUDIO-original-studies
+          path: ${{ runner.temp }}/rights-review/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload 30-minute original suite as a direct MP3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: ${{ runner.temp }}/rights-review/suite/5AM-STUDIO-period.mp3
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
