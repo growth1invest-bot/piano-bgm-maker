@@ -70,6 +70,7 @@ def check_proof(state, yt, key):
             or not job or job.get("classical_review") != review or job.get("stage") != "verified"
             or job.get("quality", {}).get("passed") is not True or not job.get("thumbnail_set")):
         raise RuntimeError("Missing processed private proof for the approved classical profile")
+    require_no_claim(chapter["id"] for chapter in job.get("chapters", []))
     video_id = job["video_id"]
     status = yt.video(video_id)["status"]
     yt.private_processed(status)
