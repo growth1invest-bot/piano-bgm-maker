@@ -20,9 +20,9 @@ TAIL = 1.25
 DURATIONS = (30, 40, 50)
 PROGRAMS = {
     "A": ("satie-1", "debussy-arabesque", "beethoven-31", "schumann-15-1", "bach-849",
-          "schubert-899-3", "beethoven-49-1", "schubert-899-4", "chopin-28-4", "schumann-15-7",
+          "schubert-899-3", "beethoven-49-1", "schubert-899-4", "bach-855", "schumann-15-7",
           "bach-853", "schubert-935-2", "debussy-clair", "satie-3"),
-    "B": ("satie-2", "bach-853", "beethoven-13", "schubert-935-2", "chopin-28-4",
+    "B": ("satie-2", "bach-853", "beethoven-13", "schubert-935-2",
           "beethoven-49-2", "satie-3", "debussy-clair", "schumann-15-4", "bach-855",
           "schubert-899-4", "schubert-899-3", "schumann-15-7", "debussy-arabesque"),
 }
