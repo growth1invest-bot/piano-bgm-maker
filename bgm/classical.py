@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from .art import fingerprint as image_fingerprint, scene, thumbnail
-from .classical_score import catalog, events, perform, score
+from .classical_score import attack, catalog, events, perform, score
 from .media import ffmpeg, piano_wave, run
 from .piano import digest, identify, manifest as piano_manifest
 
@@ -29,12 +29,20 @@ PROGRAMS = {
 LABELS = {"A": "Classical Piano at Dawn", "B": "Quiet Piano for Reading", "C": "Gymnopédie Jazz Study"}
 
 
+def audible_seconds(work):
+    clock = events(score(work))
+    last_attack = max(seconds for _, seconds, msg in clock if attack(msg))
+    end = clock[-1][1]
+    # Retain a faded piano decay but avoid an extended silent digital hold after the final note.
+    return min(end, last_attack + 4.4)
+
+
 def program(mode, minutes):
     if mode not in PROGRAMS or minutes not in DURATIONS:
         raise ValueError("Only A/B classical suites of 30, 40 or 50 minutes are supported")
     works = catalog()
     ids = PROGRAMS[mode]
-    pool = [(works[key], max(e[1] for e in events(score(works[key]))) + TAIL) for key in ids]
+    pool = [(works[key], audible_seconds(works[key]) + TAIL) for key in ids]
     # Keep the quiet opening/ending fixed. Find a timed program without reusing any piece.
     total = minutes * 60
     candidates = {round(pool[0][1] + pool[-1][1]): ((0, len(pool)-1), pool[0][1] + pool[-1][1])}
