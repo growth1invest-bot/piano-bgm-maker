@@ -343,16 +343,20 @@ class YouTube:
     def add_to_playlist(self, video_id, title, registry, job, save):
         self.video(video_id)
         playlist_id = self.resolve_playlist(title, registry, save)
-        params = {"part": "snippet", "playlistId": playlist_id, "videoId": video_id}
+        params = {"part": "snippet", "playlistId": playlist_id, "maxResults": 50}
 
         def contains():
-            rows = list(self.pages("playlistItems", params))
-            if len(rows) > 1:
+            # Listing by playlist also works while the matching video is private.
+            matches = []
+            for row in self.pages("playlistItems", params):
+                snippet = row["snippet"]
+                if snippet["playlistId"] != playlist_id:
+                    raise RuntimeError("Unexpected playlist membership")
+                if snippet["resourceId"].get("videoId") == video_id:
+                    matches.append(row)
+            if len(matches) > 1:
                 raise RuntimeError("Duplicate video entries in the dedicated playlist")
-            if rows and (rows[0]["snippet"]["playlistId"] != playlist_id
-                         or rows[0]["snippet"]["resourceId"]["videoId"] != video_id):
-                raise RuntimeError("Unexpected playlist membership")
-            return bool(rows)
+            return bool(matches)
 
         if self.playlist_read(contains):
             return playlist_id
