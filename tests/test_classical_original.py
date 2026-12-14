@@ -31,3 +31,25 @@ class OriginalCompositionTest(unittest.TestCase):
             self.assertEqual(score["harmony_functions"][-2:], [4, 0])
             with self.assertRaisesRegex(ValueError, "tempo range"):
                 compose(path, "period", "movement", 40, 10)
+
+    def test_suite_uses_unique_original_movements(self):
+        from unittest.mock import patch
+
+        from bgm.classical_original import render
+        from bgm.piano import PIANOS
+
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch("bgm.classical_original.identify", return_value=("yamaha", PIANOS["yamaha"])),
+            patch("bgm.classical_original.render_performance", side_effect=lambda bank, work, *args: (work/"stub.wav", {})),
+            patch("bgm.classical_original.ffmpeg"),
+            patch("bgm.classical_original.inspect_audio", return_value={}),
+        ):
+            result = render(Path(folder)/"review", Path("bank.sf2"), "period", "quiet-movements", suite=True)
+        self.assertEqual(result["source_works"], [])
+        self.assertFalse(result["publication_eligible"])
+        movements = result["movements"]
+        shapes = {tuple(b-a for a, b in zip(m["soprano"], m["soprano"][1:])) for m in movements}
+        self.assertEqual(len(shapes), len(movements))
+        self.assertEqual(len(movements), 16)
+        self.assertAlmostEqual(sum(m["duration_seconds"] for m in movements), 1800, places=3)

@@ -128,21 +128,25 @@ def render(out, bank, style, seed, bars=24, *, suite=False):
     out.mkdir(parents=True, exist_ok=False)
     count = (12 if style == "chamber-jazz" else 16) if suite else 1
     scores = []
+    shapes = set()
     paths = []
     with tempfile.TemporaryDirectory(prefix="audio-", dir=out) as temporary:
         root = Path(temporary)
         for index in range(count):
             work = root / f"{index:02}"
             work.mkdir()
-            movement_seed = f"{seed}:{index+1}" if suite else seed
             length = 1800/count if suite else None
-            score = compose(work/"performance.mid", style, movement_seed, 40 if suite else bars, length)
+            for variation in range(24):
+                movement_seed = f"{seed}:{index+1}:{variation}" if suite else seed
+                score = compose(work/"performance.mid", style, movement_seed, 40 if suite else bars, length)
+                shape = tuple(b-a for a, b in zip(score["soprano"], score["soprano"][1:]))
+                if shape not in shapes:
+                    shapes.add(shape)
+                    break
+            else:
+                raise ValueError("Could not compose a distinct movement melody")
             score["seed"] = movement_seed
             score["start_seconds"] = round(sum(row["duration_seconds"] for row in scores), 4)
-            interval_shape = tuple(b-a for a, b in zip(score["soprano"], score["soprano"][1:]))
-            if any(interval_shape == tuple(b-a for a, b in zip(row["soprano"], row["soprano"][1:]))
-                   for row in scores):
-                raise ValueError("The suite repeats a generated movement melody")
             audio, _ = render_performance(bank, work, style, score["duration_seconds"], score, True)
             paths.append(audio)
             scores.append(score)
