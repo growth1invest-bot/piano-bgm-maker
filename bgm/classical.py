@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from .art import fingerprint as image_fingerprint, scene, thumbnail
-from .classical_score import attack, catalog, events, fingerprint, perform, score
+from .classical_score import attack, catalog, claims_ledger, events, fingerprint, perform, require_no_claim, score
 from .media import ffmpeg, piano_wave, run
 from .piano import digest, identify, manifest as piano_manifest
 
@@ -44,7 +44,7 @@ def program(mode, minutes):
     if mode not in PROGRAMS or minutes not in DURATIONS:
         raise ValueError("Only A/B classical suites of 30, 40 or 50 minutes are supported")
     works = catalog()
-    ids = PROGRAMS[mode]
+    ids = [key for key in PROGRAMS[mode] if key not in claims_ledger()["claims"]]
     pool = [(works[key], audible_seconds(works[key]) + TAIL) for key in ids]
     # Keep the quiet opening/ending fixed. Find a timed program without reusing any piece.
     total = minutes * 60
@@ -77,8 +77,11 @@ def varied_program(mode, minutes, identifier, history):
     """Choose a distinct repertoire before spending runner time on synthesis."""
     works = catalog()
     keys = tuple(dict.fromkeys(PROGRAMS[mode] + PROGRAMS["A" if mode == "B" else "B"]))
+    blocked = claims_ledger()["claims"]
     pool = []
     for key in keys:
+        if key in blocked:
+            continue
         work = works[key]
         pool.append((work, audible_seconds(work), fingerprint(events(score(work)))))
     old = [{c["source_contour"] for c in row.get("chapters", []) if "source_contour" in c} for row in history]
@@ -136,7 +139,12 @@ def inspect_audio(path, expected):
 
 
 def render_piece(bank, directory, work, seconds, factor, mode, excerpt):
+    require_no_claim([work["id"]])
     performance = perform(score(work), directory / "performance.mid", mode, factor, work["id"])
+    return render_performance(bank, directory, work["id"], seconds, performance, excerpt)
+
+
+def render_performance(bank, directory, name, seconds, performance, excerpt):
     raw = directory / "piano.wav"
     piano_wave(bank, directory / "performance.mid", raw)
     trimmed = directory / "trimmed.wav"
@@ -150,7 +158,7 @@ def render_piece(bank, directory, work, seconds, factor, mode, excerpt):
     gain = -18.5 - measured["lufs"]
     peak_reduction = max(0.0, gain + measured["true_peak_dbtp"] + 2.4)
     if not math.isfinite(gain) or not -22 <= gain <= 28:
-        raise ValueError(f"Invalid gain for {work['id']}: {gain}")
+        raise ValueError(f"Invalid gain for {name}: {gain}")
     normalized = directory / "normalized.wav"
     filters = f"volume={gain}dB"
     if peak_reduction > 0:
@@ -160,7 +168,7 @@ def render_piece(bank, directory, work, seconds, factor, mode, excerpt):
     measured = stats(normalized)
     if (not -22 <= measured["lufs"] <= -16.5 or measured["true_peak_dbtp"] > -2
             or measured["detected_silence_seconds"]):
-        raise ValueError(f"Chapter failed audio quality gate: {work['id']} {measured}")
+        raise ValueError(f"Chapter failed audio quality gate: {name} {measured}")
     with wave.open(str(normalized), "rb") as wav:
         first = np.frombuffer(wav.readframes(1), dtype="<i2").astype(int)
         wav.setpos(wav.getnframes()-1)

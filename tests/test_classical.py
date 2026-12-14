@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import mido
@@ -34,7 +35,8 @@ class ClassicalTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "rights"):
             score({**work, "original_rights": {"JP": "only"}})
 
-    def test_distinct_full_length_programs(self):
+    @patch("bgm.classical.claims_ledger", return_value={"claims": {}})
+    def test_distinct_full_length_programs(self, ledger):
         for minutes in (30, 40, 50):
             ids = {}
             for mode in "AB":

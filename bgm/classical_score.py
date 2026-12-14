@@ -20,6 +20,19 @@ def catalog():
     return works
 
 
+def claims_ledger():
+    ledger = json.loads((ROOT / "classical_claims.json").read_text())
+    if type(ledger["publication_hold"]) is not bool or not ledger["claims"].keys() <= catalog().keys():
+        raise ValueError("Invalid classical rights hold ledger")
+    return ledger
+
+
+def require_no_claim(work_ids):
+    blocked = claims_ledger()["claims"].keys() & set(work_ids)
+    if blocked:
+        raise ValueError(f"Classical source on Content ID hold: {', '.join(sorted(blocked))}")
+
+
 def score(work):
     if work["license"] not in {"CC0-1.0", "CC-BY-4.0"} or set(work["original_rights"]) != {"JP", "US", "EU"}:
         raise ValueError("Score rights are incomplete")

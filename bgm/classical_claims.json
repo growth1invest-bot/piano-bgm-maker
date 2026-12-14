@@ -1,0 +1,13 @@
+{
+  "incident_date": "2026-12-14",
+  "source": "Owner report from the private Classical A and B Content ID checks",
+  "publication_hold": true,
+  "claims": {
+    "debussy-clair": {"reported_title": "月の光", "catalog_match": "Suite bergamasque — Clair de lune"},
+    "bach-853": {"reported_title": "プレリュードとフーガ第8番", "catalog_match": "BWV 853, Prelude only used; likely catalog match based on suite credit, Studio reference unconfirmed"},
+    "satie-2": {"reported_title": "ジムノペディ第2番", "catalog_match": "Gymnopédie No. 2"},
+    "satie-3": {"reported_title": "ジムノペディ第3番", "catalog_match": "Gymnopédie No. 3"},
+    "beethoven-13": {"reported_title": "ピアノソナタ第8番", "catalog_match": "Op. 13 Pathétique, II. Adagio cantabile"}
+  },
+  "unverified": ["claimants", "reference_recordings", "matched_intervals", "territorial_policies", "complete_claim_list"]
+}
