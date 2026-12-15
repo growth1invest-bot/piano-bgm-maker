@@ -7,7 +7,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import classical, classical_live, original_live
+from . import classical, classical_live, original_live, proof_retirement
 from .analytics import PACIFIC, collect, query, reporting
 from .art import fingerprint, scene, thumbnail
 from .editorial import THEMES, choose_duration, choose_theme, plan
@@ -115,12 +115,14 @@ def launch_check(state, yt, profile, now):
     summarize("The stored music profile and owner approval match the processed private proof and its disclosure.")
     for job in state.data["jobs"].values():
         if (job.get("mode") == "verify" and not job.get("music_profile") and job.get("video_id")):
+            if proof_retirement.archived(job, yt) and yt.video_or_none(job["video_id"]) is None:
+                continue
             status = yt.video(job["video_id"])["status"]
             if status.get("privacyStatus") != "private" or status.get("publishAt"):
                 raise RuntimeError("An earlier rejected proof is not unscheduled and private")
-    summarize("Earlier rejected proof uploads on record remain private and unscheduled.")
+    summarize("Earlier rejected proof uploads are private and unscheduled or archived and verified absent.")
     if classical_live.audit_hold(state, yt):
-        summarize("Classical A/B Content ID hold is active; saved classical videos are private and unscheduled.")
+        summarize("Classical A/B Content ID hold is active; proofs are private and unscheduled or archived and verified absent.")
     end = now.astimezone(PACIFIC).date()-timedelta(days=3)
     query(yt, end-timedelta(days=6), end, "views")
     reporting(yt, "GET", "/jobs", params={"pageSize": 1})
@@ -165,6 +167,9 @@ def repair_legacy_disclosure(state, yt):
         raise RuntimeError("Could not locate exactly one saved legacy private proof; no upload attempted")
     job = jobs[0]
     video_id = job["video_id"]
+    if proof_retirement.archived(job, yt) and yt.video_or_none(video_id) is None:
+        summarize("The rejected legacy proof is archived and verified absent.")
+        return
     yt.private_processed(yt.video(video_id)["status"])
     job["disclosure_receipt"] = yt.ensure_disclosure(video_id, job.get("disclosure_receipt"))
     job["stage"] = "quality_rejected"
@@ -473,6 +478,9 @@ def release_audit(state, yt):
         video_id = job.get("video_id")
         if not video_id or job.get("mode") not in {"verify", "classical-proof", "form-proof"}:
             continue
+        if proof_retirement.archived(job, yt) and yt.video_or_none(video_id) is None:
+            summarize(f"Archived proof remains deleted | {video_id}")
+            continue
         row = yt.video(video_id)
         status = row["status"]
         title = row["snippet"]["title"].replace("\n", " ")
@@ -587,7 +595,7 @@ def pause(state, yt, now):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=("demo", "check", "launch-check", "verify", "approve", "produce", "weekly", "pause", "repair-disclosure", "repair-playlists", "classical-proof", "classical-clear", "form-proof", "form-clear", "release-approved", "release-audit", "reconcile", "show"))
+    parser.add_argument("mode", choices=("demo", "check", "launch-check", "verify", "approve", "produce", "weekly", "pause", "repair-disclosure", "repair-playlists", "classical-proof", "classical-clear", "form-proof", "form-clear", "release-approved", "release-audit", "retire-proofs", "reconcile", "show"))
     parser.add_argument("--work", type=Path, default=Path(".bgm-build"))
     parser.add_argument("--bank", type=Path)
     parser.add_argument("--state", type=Path)
@@ -629,6 +637,10 @@ def main():
             raise RuntimeError("Launch check requires existing encrypted state")
         summarize("OAuth slot: existing External client.")
         launch_check(state, yt, profile, now)
+        return
+    if args.mode == "retire-proofs":
+        proof_retirement.retire(state, yt, now, summarize,
+                                confirmed=os.environ.get("BGM_RETIRE_CONFIRMED") == "true")
         return
     if profile:
         profile.bind(state, yt)

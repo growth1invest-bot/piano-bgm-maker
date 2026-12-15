@@ -5,6 +5,7 @@ import os
 from . import classical
 from .classical_score import ROOT, claims_ledger, require_no_claim
 from .piano import digest
+from .proof_retirement import archived
 
 APPROVAL_SOURCE = "https://github.com/growth1invest-bot/piano-bgm-maker/issues/3#issuecomment-7688973361"
 APPROVED = {
@@ -23,6 +24,8 @@ def audit_hold(state, yt):
         return False
     for row in state.data["jobs"].values():
         if row.get("classical_profile") in APPROVED and row.get("video_id"):
+            if archived(row, yt) and yt.video_or_none(row["video_id"]) is None:
+                continue
             status = yt.video(row["video_id"])["status"]
             if status.get("privacyStatus") != "private" or status.get("publishAt"):
                 raise RuntimeError("Classical video is public or scheduled during the Content ID hold")
