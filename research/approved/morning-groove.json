@@ -1,0 +1,133 @@
+{
+  "title": "Morning Groove",
+  "state": "owner-approved research candidate",
+  "approval": "Owner approved the previously delivered 30-minute master in this task; no further audition requested.",
+  "publish_enabled": false,
+  "approval_scope": "Exact approved MP3 master; research candidate only.",
+  "original_artifact_id": 16849775662,
+  "original_download_url": "https://github.com/growth1invest-bot/piano-bgm-maker/actions/runs/49475309066/artifacts/16849775662",
+  "render_commit": "2e53ac231cc586a4bb49f584072cf8fcc484698e",
+  "source_module": "research.genre_piano_v2",
+  "midi_path": "research/approved/morning-groove.mid",
+  "approved_mp3_sha256": "7647c7e1695d30177a3f75a4b10963a91440dce75bf240d967c95a90fccc7152",
+  "composition_profile": {
+    "style": "groove",
+    "duration_target": 1800,
+    "bpm_range": [
+      119.34,
+      134.91
+    ],
+    "movements": [
+      {
+        "title": "Window Seat",
+        "key_shift_semitones": 3,
+        "form": "AABACBBCBACBACBCACBC",
+        "bars": 160,
+        "first_bar": 0,
+        "unique_eight_bar_phrases": 12,
+        "start_seconds": 0.0
+      },
+      {
+        "title": "Early Espresso",
+        "key_shift_semitones": 5,
+        "form": "ABABACCACBABCABCBCBC",
+        "bars": 160,
+        "first_bar": 160,
+        "unique_eight_bar_phrases": 14,
+        "start_seconds": 303.97
+      },
+      {
+        "title": "Sidewalk Light",
+        "key_shift_semitones": 0,
+        "form": "AABCABBCBCABACBCBACC",
+        "bars": 160,
+        "first_bar": 320,
+        "unique_eight_bar_phrases": 15,
+        "start_seconds": 593.66
+      },
+      {
+        "title": "Pocket Change",
+        "key_shift_semitones": -2,
+        "form": "ABCABCAABABCCABCBCCC",
+        "bars": 160,
+        "first_bar": 480,
+        "unique_eight_bar_phrases": 15,
+        "start_seconds": 907.96
+      },
+      {
+        "title": "Corner Table",
+        "key_shift_semitones": 2,
+        "form": "ABCCBAABABCACBBCACBC",
+        "bars": 160,
+        "first_bar": 640,
+        "unique_eight_bar_phrases": 16,
+        "start_seconds": 1195.18
+      },
+      {
+        "title": "Second Cup",
+        "key_shift_semitones": -3,
+        "form": "AABBCACBCABABACCABCC",
+        "bars": 160,
+        "first_bar": 800,
+        "unique_eight_bar_phrases": 13,
+        "start_seconds": 1491.84
+      }
+    ],
+    "total_bars": 960,
+    "eight_bar_phrases": 85,
+    "melody_note_share": 0.246,
+    "lead_active_bar_share": 1.0,
+    "max_melody_attacks_per_bar": 3,
+    "midi_sha256": "d07b0e7e0524c26f8a348fdb5f5d8f9021821e22812f6dcd4f55566c7b080d92",
+    "audio": {
+      "lufs": -18.4,
+      "true_peak": -2.4,
+      "lra": 3.3,
+      "momentary_p95": -15.4,
+      "five_minute_median_short_term_lufs": [
+        -18.5,
+        -18.5,
+        -18.7,
+        -18.4,
+        -18.8,
+        -18.2
+      ],
+      "seconds": 1800.045714,
+      "passed": true,
+      "sha256": "7647c7e1695d30177a3f75a4b10963a91440dce75bf240d967c95a90fccc7152"
+    },
+    "piano": {
+      "name": "Yamaha C5 Salamander",
+      "url": "https://freepats.zenvoid.org/Piano/SalamanderGrandPiano/SalamanderGrandPiano-SF2-V3+20200602.tar.xz",
+      "archive_sha256": "15edb061d7ba60d58332f72dba8f8ce40988048cc703f935e6320f37d650e213",
+      "sha256": "712d0e681efbe5203a8014e9b3e84168f1908c82f2f6fb13bd2c77d6d72c70b7",
+      "source": "https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html#SalamanderGrandPiano",
+      "spdx": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "credit": "Piano samples: Salamander Grand Piano (Yamaha C5), by Alexander Holm; FreePats SF2 conversion by Roberto, V3+20200602. Source: https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html#SalamanderGrandPiano | CC BY 3.0: https://creativecommons.org/licenses/by/3.0/ | Changes: rendered from original MIDI, trimmed/faded, normalized and encoded."
+    },
+    "source_works": [],
+    "join_checks": [
+      {
+        "start_seconds": 303.97,
+        "difference_rms_db": 0.7
+      },
+      {
+        "start_seconds": 593.66,
+        "difference_rms_db": 1.6
+      },
+      {
+        "start_seconds": 907.96,
+        "difference_rms_db": 0.3
+      },
+      {
+        "start_seconds": 1195.18,
+        "difference_rms_db": 1.2
+      },
+      {
+        "start_seconds": 1491.84,
+        "difference_rms_db": 0.7
+      }
+    ]
+  }
+}

@@ -1,0 +1,218 @@
+{
+  "boost": {
+    "style": "pop",
+    "duration_target": 1800,
+    "bpm_range": [
+      110.09,
+      115.09
+    ],
+    "movements": [
+      {
+        "title": "Ready for Daylight",
+        "key_shift_semitones": 2,
+        "form": "AABCABACBCCABCABC",
+        "bars": 136,
+        "first_bar": 0,
+        "unique_eight_bar_phrases": 4,
+        "start_seconds": 0.0
+      },
+      {
+        "title": "From the Landing",
+        "key_shift_semitones": 5,
+        "form": "ABAACBCCABABCCABCC",
+        "bars": 144,
+        "first_bar": 136,
+        "unique_eight_bar_phrases": 4,
+        "start_seconds": 291.63
+      },
+      {
+        "title": "Lemon Paper",
+        "key_shift_semitones": 0,
+        "form": "ABABCABCABACCABBC",
+        "bars": 136,
+        "first_bar": 280,
+        "unique_eight_bar_phrases": 4,
+        "start_seconds": 600.28
+      },
+      {
+        "title": "Open Blinds",
+        "key_shift_semitones": 3,
+        "form": "ACABBACBACCAABCACC",
+        "bars": 144,
+        "first_bar": 416,
+        "unique_eight_bar_phrases": 4,
+        "start_seconds": 892.2
+      },
+      {
+        "title": "Letters in the Sun",
+        "key_shift_semitones": -2,
+        "form": "AABCCABABCAABCCBC",
+        "bars": 136,
+        "first_bar": 560,
+        "unique_eight_bar_phrases": 4,
+        "start_seconds": 1195.37
+      },
+      {
+        "title": "The Good Hour",
+        "key_shift_semitones": 1,
+        "form": "ABCABACABCCABABACC",
+        "bars": 144,
+        "first_bar": 696,
+        "unique_eight_bar_phrases": 4,
+        "start_seconds": 1489.4
+      }
+    ],
+    "total_bars": 840,
+    "eight_bar_phrases": 24,
+    "melody_note_share": 0.07,
+    "lead_active_bar_share": 0.414,
+    "max_melody_attacks_per_bar": 3,
+    "midi_sha256": "d707a937e018eb7fa9672d3fc90c4cf513d2fe545accd5838ea815fa4eb0f58a",
+    "lead_mean_velocity": 52.0,
+    "backing_mean_velocity": 62.3,
+    "audio": {
+      "lufs": -18.4,
+      "true_peak": -2.4,
+      "lra": 3.6,
+      "momentary_p95": -15.8,
+      "five_minute_median_short_term_lufs": [
+        -18.3,
+        -18.3,
+        -18.1,
+        -18.3,
+        -18.6,
+        -18.3
+      ],
+      "seconds": 1800.045714,
+      "passed": true,
+      "sha256": "4281cd9af63028bd1024f91069e4f1476441c557bbc1e5d99403e59efd650b8d"
+    },
+    "filename": "Morning Boost Ver.2 - 30min.mp3",
+    "stem_sample_seconds": 207.6,
+    "stem_sample_bars": 96,
+    "backing_lufs": -34.19,
+    "melody_lufs": -44.41,
+    "backing_minus_melody_lu": 10.22,
+    "pulse": 0.5,
+    "piano": {
+      "name": "Yamaha C5 Salamander",
+      "url": "https://freepats.zenvoid.org/Piano/SalamanderGrandPiano/SalamanderGrandPiano-SF2-V3+20200602.tar.xz",
+      "archive_sha256": "15edb061d7ba60d58332f72dba8f8ce40988048cc703f935e6320f37d650e213",
+      "sha256": "712d0e681efbe5203a8014e9b3e84168f1908c82f2f6fb13bd2c77d6d72c70b7",
+      "source": "https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html#SalamanderGrandPiano",
+      "spdx": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "credit": "Piano samples: Salamander Grand Piano (Yamaha C5), by Alexander Holm; FreePats SF2 conversion by Roberto, V3+20200602. Source: https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html#SalamanderGrandPiano | CC BY 3.0: https://creativecommons.org/licenses/by/3.0/ | Changes: rendered from original MIDI, trimmed/faded, normalized and encoded."
+    },
+    "source_works": [],
+    "approved_preview_backing_minus_melody_lu": 10.73,
+    "transition_rms_db": [
+      {
+        "start_seconds": 291.63,
+        "difference_rms_db": 0.3
+      },
+      {
+        "start_seconds": 600.28,
+        "difference_rms_db": 0.7
+      },
+      {
+        "start_seconds": 892.2,
+        "difference_rms_db": 0.7
+      },
+      {
+        "start_seconds": 1195.37,
+        "difference_rms_db": 0.4
+      },
+      {
+        "start_seconds": 1489.4,
+        "difference_rms_db": 1.5
+      }
+    ]
+  },
+  "focus": {
+    "form": "AABDCBCADBABCDBC",
+    "bars": 128,
+    "first_voice_bars": {
+      "inner": 64,
+      "upper": 64
+    },
+    "bars_with_inner_and_upper_overlap_at_least_half_beat": 128,
+    "distinct_eight_bar_phrases": 13,
+    "bpm_range": [
+      138,
+      145
+    ],
+    "voice_ranges": {
+      "bass": [
+        36,
+        50
+      ],
+      "pulses": [
+        51,
+        59
+      ],
+      "inner": [
+        60,
+        68
+      ],
+      "upper": [
+        72,
+        79
+      ],
+      "brush": [
+        42,
+        42
+      ]
+    },
+    "source_works": [],
+    "A": {
+      "filename": "Focus Velocity Ver.2 A.mp3",
+      "audio": {
+        "lufs": -18.4,
+        "true_peak": -5.3,
+        "lra": 1.9,
+        "momentary_p95": -16.6,
+        "seconds": 217.077551,
+        "passed": true,
+        "sha256": "dc2668d6e8bdd7319cadf23c5bd70221050e8127604d5397d4cee0df6d9920b3"
+      },
+      "midi_sha256": "f571b87eed9cc19a2912138865ca96623ec109aebd3c8bdedd4456753d0fd9ce"
+    },
+    "B": {
+      "filename": "Focus Velocity Ver.2 B.mp3",
+      "audio": {
+        "lufs": -18.4,
+        "true_peak": -4.5,
+        "lra": 1.9,
+        "momentary_p95": -16.6,
+        "seconds": 217.077551,
+        "passed": true,
+        "sha256": "32fba8121b343c9818ddbf0013d469a50cca68042c8550e6d27eb4be5604a660"
+      },
+      "piano_midi_sha256": "89eac1651e21cc16e2a00ebb3386f944a46c606e931bf916a480a38e993d1033",
+      "pre_master_stem_dbfs_rms": {
+        "piano": -40.46,
+        "strings": -40.49,
+        "bass": -40.8,
+        "brush": -58.26
+      },
+      "instrument_note_counts": {
+        "piano": 922,
+        "strings": 255,
+        "bass": 413,
+        "brush": 80
+      },
+      "credit": "Strings, bass and brush: original 5AM STUDIO additive/noise synthesis, no recorded samples. Arrangement and MIDI: original 5AM STUDIO research score."
+    },
+    "piano": {
+      "name": "Yamaha C5 Salamander",
+      "url": "https://freepats.zenvoid.org/Piano/SalamanderGrandPiano/SalamanderGrandPiano-SF2-V3+20200602.tar.xz",
+      "archive_sha256": "15edb061d7ba60d58332f72dba8f8ce40988048cc703f935e6320f37d650e213",
+      "sha256": "712d0e681efbe5203a8014e9b3e84168f1908c82f2f6fb13bd2c77d6d72c70b7",
+      "source": "https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html#SalamanderGrandPiano",
+      "spdx": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "credit": "Piano samples: Salamander Grand Piano (Yamaha C5), by Alexander Holm; FreePats SF2 conversion by Roberto, V3+20200602. Source: https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html#SalamanderGrandPiano | CC BY 3.0: https://creativecommons.org/licenses/by/3.0/ | Changes: rendered from original MIDI, trimmed/faded, normalized and encoded."
+    }
+  }
+}

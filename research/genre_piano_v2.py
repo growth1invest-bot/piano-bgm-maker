@@ -120,12 +120,14 @@ def pop_backing(root, fifth, voicing, next_root, pulse, bar, section, final):
     return bass + chords
 
 
-def pop_reply(bar, section, key, chord, pulse):
+def pop_reply(bar, section, key, chord, pulse, contour=()):
     if (section == "B" and bar not in {2, 5}) or (section != "B" and bar not in {1, 2, 5, 6}):
         return []
     pcs = tones(chord, key)
-    start = nearby(pcs, 73+key+(2 if section == "C" else 0), 70+key, 80+key)
-    end = nearby(pcs, start+(3 if bar in {1, 5} else -3), 68+key, 81+key)
+    phrase_offset = contour[bar] if contour else 0
+    start = nearby(pcs, 73+key+phrase_offset+(2 if section == "C" else 0), 70+key, 80+key)
+    direction = (3 if bar in {1, 5} else -3) if not contour else (3 if contour[bar+1] >= phrase_offset else -3)
+    end = nearby(pcs, start+direction, 68+key, 81+key)
     scale = {(pc+key) % 12 for pc in SCALE["major"]}
     inside = [pitch for pitch in range(min(start, end)+1, max(start, end)) if pitch % 12 in scale]
     # A compact chord tone reply, with at most one stepwise passing note.
@@ -182,7 +184,8 @@ def piece_events(style, piece, pulse, start_bar, rng):
 
         if style == "pop":
             backing = pop_backing(root, fifth, voicing, next_root, pulse, bar, section, final)
-            lead = [] if final or (phrase == 0 and bar < 4) else pop_reply(bar, section, piece.key, chord, pulse)
+            lead = [] if final or (phrase == 0 and bar < 4) else pop_reply(
+                bar, section, piece.key, chord, pulse, piece.contour)
         else:
             backing = accompaniment("focus-velocity" if style == "focus" else "morning-groove",
                                     root, fifth, voicing, next_root, section == "B" or phrase == 0,
