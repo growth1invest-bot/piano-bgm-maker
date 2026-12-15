@@ -22,6 +22,10 @@ APPROVED = {
 }
 
 
+class DistributionBlocked(RuntimeError):
+    """YouTube reported a restriction affecting the original profile."""
+
+
 def profile(key):
     if key != KEY:
         raise ValueError("Unknown original profile")
@@ -63,7 +67,6 @@ def check_proof(state, yt, key):
     video = yt.video(video_id)
     status = video["status"]
     yt.private_processed(status)
-    check_distribution(yt, video_id)
     if not yt.disclosure_confirmed(status, video_id, proof.get("disclosure_receipt")):
         raise RuntimeError("Morning Studies disclosure has not been verified")
     return proof
@@ -73,6 +76,7 @@ def clearance(state, yt, now):
     if os.environ.get("BGM_FORM_CHECKS_REVIEWED") != "true":
         raise RuntimeError("Studio Content ID and distribution confirmation is required")
     proof = check_proof(state, yt, KEY)
+    check_distribution(yt, proof["video_id"])
     state.data["original_classical_clearance"] = {
         "video_id": proof["video_id"], "channel_id": yt.expected, "review": profile(KEY),
         "actor": os.environ.get("GITHUB_ACTOR"), "checked_at": now.isoformat()}
@@ -80,7 +84,8 @@ def clearance(state, yt, now):
 
 
 def eligible(state):
-    return (state.data.get("original_classical_profile") == APPROVED
+    return (not state.data.get("original_classical_rights_hold")
+            and state.data.get("original_classical_profile") == APPROVED
             and state.data.get("original_classical_clearance", {}).get("review") == APPROVED)
 
 
@@ -91,6 +96,7 @@ def release_gate(state, yt, job):
     proof = check_proof(state, yt, KEY)
     if record.get("channel_id") != yt.expected or record.get("video_id") != proof["video_id"]:
         raise RuntimeError("Original classical clearance does not match the verified channel and proof")
+    check_distribution(yt, proof["video_id"])
 
 
 def check_distribution(yt, video_id):
@@ -99,7 +105,7 @@ def check_distribution(yt, video_id):
         raise RuntimeError("Could not verify original classical distribution details")
     rights = items[0]["contentDetails"]
     if rights.get("regionRestriction") or rights.get("licensedContent"):
-        raise RuntimeError("YouTube reported a distribution restriction or partner-claimed content")
+        raise DistributionBlocked("YouTube reported a distribution restriction or partner-claimed content")
 
 
 def download_proof(path):

@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 
 from bgm import original_live as live
 from bgm.classical_form import form, vary_melody
-from bgm.operations import job_to_run
+from bgm.operations import job_to_run, original_rights_ready
 from bgm.scheduling import TARGETS
 
 NOW = datetime(2026, 12, 15, 6, tzinfo=timezone.utc)
@@ -49,6 +49,16 @@ class OriginalLiveTest(TestCase):
             with self.assertRaisesRegex(RuntimeError, "distribution restriction"):
                 live.clearance(self.state, self.yt, NOW)
         self.assertFalse(live.eligible(self.state))
+
+    def test_later_visible_partner_claim_holds_original_without_disabling_jazz(self):
+        with patch.dict("os.environ", {"BGM_FORM_CHECKS_REVIEWED": "true"}):
+            live.clearance(self.state, self.yt, NOW)
+        self.yt.data.return_value["items"][0]["contentDetails"] = {"licensedContent": True}
+        job = {"classical_profile": live.KEY, "classical_review": live.profile(live.KEY)}
+        self.assertFalse(original_rights_ready(self.state, self.yt, job))
+        self.assertEqual(job["stage"], "rights_held")
+        self.assertFalse(live.eligible(self.state))
+        self.assertEqual(job_to_run(self.state, "produce", NOW, JAZZ)["music_profile"], JAZZ)
 
     def test_unapproved_profile_leaves_jazz_operation_available(self):
         self.state.data["jobs"]["old"] = {

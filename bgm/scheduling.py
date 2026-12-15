@@ -8,7 +8,7 @@ TARGETS = {"jazz": 12, "original-classical": 8}
 
 def dated_records(records):
     return [(datetime.fromisoformat(row["publish_at"]), row) for row in records
-            if row.get("publish_at") and row.get("stage") not in {"paused", "abandoned", "quality_rejected"}]
+            if row.get("publish_at") and row.get("stage") not in {"paused", "abandoned", "quality_rejected", "rights_held"}]
 
 
 def fits(candidate, records):

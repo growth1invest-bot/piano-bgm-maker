@@ -185,7 +185,7 @@ def job_to_run(state, operation, now, review=None):
     active_records = [job for job in records if job.get("classical_profile") not in held_profiles
                       or job["stage"] == "scheduled"]
     pending = [job for job in active_records if job["mode"] == operation
-               and job["stage"] not in ("scheduled", "verified", "quality_rejected", "paused", "abandoned")]
+               and job["stage"] not in ("scheduled", "verified", "quality_rejected", "rights_held", "paused", "abandoned")]
     if operation != "produce":
         if review and any(job.get("music_profile") != review and job.get("upload_url")
                           and not job.get("video_id") for job in pending):
@@ -314,7 +314,7 @@ def produce(state, yt, operation, now, work, bank, review, *, resume_only=False,
         backend = classical_backend(proof_profile)
         job = backend.prepare_proof(state, proof_profile, now)
         if job["stage"] == "verified":
-            classical_proof_summary(backend.check_proof(state, yt, proof_profile))
+            proof_summary(backend.check_proof(state, yt, proof_profile), yt)
             return
     else:
         job = job_to_run(state, operation, now, review)
@@ -334,7 +334,11 @@ def produce(state, yt, operation, now, work, bank, review, *, resume_only=False,
         if actual != "yamaha":
             raise RuntimeError("The classical profile requires the approved Yamaha piano")
         if operation == "produce":
-            backend.release_gate(state, yt, job)
+            if key == original_live.KEY:
+                if not original_rights_ready(state, yt, job):
+                    return
+            else:
+                backend.release_gate(state, yt, job)
     run_key = os.environ.get("GITHUB_RUN_ID", now.isoformat())+"."+os.environ.get("GITHUB_RUN_ATTEMPT", "1")
     if not reserve(state, now, run_key):
         summarize("Monthly production runtime reserve reached. No render or upload started.")
@@ -405,7 +409,7 @@ def produce(state, yt, operation, now, work, bank, review, *, resume_only=False,
     if proof_profile:
         job["stage"] = "verified"
         state.save()
-        classical_proof_summary(backend.check_proof(state, yt, proof_profile))
+        proof_summary(backend.check_proof(state, yt, proof_profile), yt)
         return
     if operation == "verify":
         job["stage"] = "verified"
@@ -413,9 +417,8 @@ def produce(state, yt, operation, now, work, bank, review, *, resume_only=False,
         state.save()
         proof_links(yt, video_id, job)
         return
-    if key == original_live.KEY:
-        original_live.release_gate(state, yt, job)
-        original_live.check_distribution(yt, video_id)
+    if key == original_live.KEY and not original_rights_ready(state, yt, job, video_id):
+        return
     if not job.get("playlist_id"):
         register_playlist(state, yt, job)
     others = [row for row in state.data["jobs"].values() if row is not job]
@@ -436,7 +439,29 @@ def produce(state, yt, operation, now, work, bank, review, *, resume_only=False,
     summarize(f"Quality passed. A dedicated-channel video was scheduled for {job['publish_at']}.")
 
 
-def classical_proof_summary(job):
+def original_rights_ready(state, yt, job, video_id=None):
+    try:
+        original_live.release_gate(state, yt, job)
+        if video_id:
+            original_live.check_distribution(yt, video_id)
+    except original_live.DistributionBlocked as error:
+        job["stage"] = "rights_held"
+        state.data["original_classical_rights_hold"] = str(error)
+        state.save()
+        summarize("Original classical publication held due to a YouTube restriction. Jazz remains eligible.")
+        return False
+    return True
+
+
+def proof_summary(job, yt):
+    if job.get("classical_profile") == original_live.KEY:
+        try:
+            original_live.check_distribution(yt, job["video_id"])
+        except original_live.DistributionBlocked as error:
+            summarize(str(error))
+        else:
+            summarize("No API-visible regional restriction or partner claim. Studio Content ID is pending.")
+
     mode = job["classical_review"]["mode"]
     summarize(f"Classical {mode} passed private upload, audio/video quality and AI disclosure checks.")
     summarize(f"[Classical {mode}: Studio copyright checks](https://studio.youtube.com/video/{job['video_id']}/edit)")
