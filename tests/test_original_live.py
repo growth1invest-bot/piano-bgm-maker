@@ -1,4 +1,7 @@
 from datetime import datetime, timezone
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
@@ -23,6 +26,26 @@ class OriginalLiveTest(TestCase):
         self.proof.update(stage="verified", thumbnail_set=True, video_id=VIDEO,
                           audio_sha256=live.APPROVED["approved_audio_sha256"], quality={"passed": True},
                           license={"source_works": [], "soundfont_sha256": live.APPROVED["soundfont_sha256"]})
+
+    def test_artifact_download_requires_auth_and_matches_approved_bytes(self):
+        response = Mock(status_code=200)
+        response.__enter__ = Mock(return_value=response)
+        response.__exit__ = Mock(return_value=False)
+        response.iter_content.return_value = (b"approved", b" audio")
+        checksum = sha256(b"approved audio").hexdigest()
+        with (
+            TemporaryDirectory() as folder,
+            patch.object(live.requests, "get", return_value=response) as get,
+            patch.dict("os.environ", {"BGM_FORM_ARTIFACT_TOKEN": "test-token"}),
+            patch.dict(live.APPROVED, {"approved_audio_sha256": checksum}),
+        ):
+            path = Path(folder)/"approved.mp3"
+            live.download_proof(path)
+            self.assertEqual(path.read_bytes(), b"approved audio")
+            self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer test-token")
+            response.iter_content.return_value = (b"changed",)
+            with self.assertRaisesRegex(ValueError, "owner-approved"):
+                live.download_proof(path)
 
     def test_approval_is_saved_but_publication_requires_independent_clearance(self):
         self.assertFalse(live.eligible(self.state))
