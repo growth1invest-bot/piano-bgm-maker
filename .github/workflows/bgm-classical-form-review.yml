@@ -1,0 +1,59 @@
+name: BGM classical form review
+on:
+  pull_request:
+    paths:
+      - 'bgm/classical_form*.py'
+      - 'tests/test_classical_form.py'
+      - '.github/workflows/bgm-classical-form-review.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: >-
+      github.repository == 'growth1invest-bot/piano-bgm-maker' &&
+      github.event.repository.private == false &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.head_ref == 'codex/classical-composition-v4' &&
+      github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install tools and run regression tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fluidsynth fonts-dejavu-core
+          python -m pip install -r requirements-bgm.txt
+          python -m unittest discover -s tests -v
+          scripts/fetch_bgm_soundfont.sh "$RUNNER_TEMP/form-assets" yamaha
+      - name: Render the short comparisons and final composition
+        run: |
+          bank="$RUNNER_TEMP/form-assets/SalamanderGrandPiano-V3+20200602.sf2"
+          for mode in song broken return suite; do
+            python -m bgm.classical_form_review "$RUNNER_TEMP/form/$mode" "$bank" --mode "$mode"
+          done
+      - name: Save the final direct MP3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: ${{ runner.temp }}/form/suite/5AM-STUDIO-Morning-Studies-30min.mp3
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+      - name: Save comparison audio, generated scores and check results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: 5AM-STUDIO-form-review
+          path: |
+            ${{ runner.temp }}/form/*/manifest.json
+            ${{ runner.temp }}/form/*/*.mid
+            ${{ runner.temp }}/form/song/*.mp3
+            ${{ runner.temp }}/form/broken/*.mp3
+            ${{ runner.temp }}/form/return/*.mp3
+          if-no-files-found: error
+          retention-days: 14

@@ -13,13 +13,17 @@ on:
         required: true
         type: choice
         default: verify
-        options: [verify, approve, check, launch-check, setup, produce, weekly, pause, repair-disclosure, repair-playlists, classical-proof, classical-clear, reconcile]
+        options: [verify, approve, check, launch-check, setup, produce, weekly, pause, repair-disclosure, repair-playlists, classical-proof, classical-clear, form-proof, form-clear, reconcile]
       resume_only:
         description: 'Produce only from the one saved private upload'
         type: boolean
         default: false
       classical_checks_reviewed:
         description: 'I checked both classical private proofs for cleared Studio checks, disclosure and distribution rights'
+        type: boolean
+        default: false
+      form_checks_reviewed:
+        description: 'I checked the Morning Studies private proof in Studio and confirmed no claims or distribution restrictions'
         type: boolean
         default: false
       proof_reviewed:
@@ -43,9 +47,10 @@ jobs:
       (github.event_name == 'push' ||
       (github.event_name == 'schedule' && vars.BGM_ENABLED == 'true') ||
       (github.event_name == 'workflow_dispatch' &&
-      (contains(fromJSON('["setup","check","launch-check","verify","pause","repair-disclosure","repair-playlists","classical-proof","reconcile"]'), inputs.mode) ||
+      (contains(fromJSON('["setup","check","launch-check","verify","pause","repair-disclosure","repair-playlists","classical-proof","form-proof","reconcile"]'), inputs.mode) ||
       (inputs.mode == 'approve' && inputs.proof_reviewed) ||
       (inputs.mode == 'classical-clear' && inputs.classical_checks_reviewed) ||
+      (inputs.mode == 'form-clear' && inputs.form_checks_reviewed) ||
       (vars.BGM_ENABLED == 'true' && contains(fromJSON('["produce","weekly"]'), inputs.mode)))))
     runs-on: ubuntu-24.04
     environment: 5am-studio
@@ -85,7 +90,7 @@ jobs:
               if [[ "$CHANNEL_ENABLED" == true ]]; then echo 'Channel publication switch enabled.'; else echo 'Channel publication switch disabled.'; fi
               echo 'run=true' >> "$GITHUB_OUTPUT"
               ;;
-            check|verify|approve|repair-disclosure|repair-playlists|classical-proof|classical-clear|reconcile) echo 'run=true' >> "$GITHUB_OUTPUT" ;;
+            check|verify|approve|repair-disclosure|repair-playlists|classical-proof|classical-clear|form-proof|form-clear|reconcile) echo 'run=true' >> "$GITHUB_OUTPUT" ;;
             *) exit 1 ;;
           esac
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -119,7 +124,7 @@ jobs:
           git config --local user.name 'github-actions[bot]'
           git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
       - name: Install media tools and verify source
-        if: steps.gate.outputs.run == 'true' && (env.BGM_MODE == 'produce' || env.BGM_MODE == 'verify' || env.BGM_MODE == 'classical-proof')
+        if: steps.gate.outputs.run == 'true' && (env.BGM_MODE == 'produce' || env.BGM_MODE == 'verify' || env.BGM_MODE == 'classical-proof' || env.BGM_MODE == 'form-proof')
         env:
           BGM_LISTENING_PIANO: ${{ vars.BGM_LISTENING_PIANO }}
           BGM_LISTENING_STYLE: ${{ vars.BGM_LISTENING_STYLE }}
@@ -130,6 +135,7 @@ jobs:
             exit 1
           }
           case "$BGM_LISTENING_STYLE" in ambient|lyrical|jazz) ;; *) exit 1 ;; esac
+          if [[ "$BGM_MODE" == form-proof ]]; then BGM_LISTENING_PIANO=yamaha; fi
           case "$BGM_LISTENING_PIANO" in
             kawai) sf2=UprightPianoKW-20220221.sf2 ;;
             yamaha) sf2=SalamanderGrandPiano-V3+20200602.sf2 ;;
@@ -155,6 +161,7 @@ jobs:
           BGM_LISTENING_PIANO: ${{ vars.BGM_LISTENING_PIANO }}
           BGM_LISTENING_APPROVED_SHA256: ${{ vars.BGM_LISTENING_APPROVED_SHA256 }}
           BGM_CLASSICAL_CHECKS_REVIEWED: ${{ inputs.classical_checks_reviewed }}
+          BGM_FORM_CHECKS_REVIEWED: ${{ inputs.form_checks_reviewed }}
           BGM_RESUME_ONLY: ${{ inputs.resume_only }}
           BGM_PROOF_REVIEWED: ${{ inputs.proof_reviewed }}
         run: |
