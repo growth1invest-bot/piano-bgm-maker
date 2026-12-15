@@ -15,6 +15,7 @@ from .media import render
 from .music import MUSIC_VERSION, STYLES
 from .piano import PIANOS, identify
 from .profile import REPO, active_profile
+from .proof_release import check_visibility
 from .scheduling import TARGETS, allocation, dated_records, fits
 from .state import State
 from .youtube import VIDEO_ID, PlaylistPending, YouTube
@@ -87,7 +88,7 @@ def check_proof(yt, video_id, job):
     if not video_id or not VIDEO_ID.fullmatch(video_id):
         raise RuntimeError("A valid private proof is required")
     status = yt.video(video_id)["status"]
-    yt.private_processed(status)
+    check_visibility(yt, job, status)
     if not yt.disclosure_confirmed(status, video_id, job.get("disclosure_receipt")):
         raise RuntimeError("Private proof disclosure is unconfirmed")
 
@@ -467,6 +468,81 @@ def proof_summary(job, yt):
     summarize(f"[Classical {mode}: Studio copyright checks](https://studio.youtube.com/video/{job['video_id']}/edit)")
 
 
+def release_audit(state, yt):
+    for job in state.data["jobs"].values():
+        video_id = job.get("video_id")
+        if not video_id or job.get("mode") not in {"verify", "classical-proof", "form-proof"}:
+            continue
+        row = yt.video(video_id)
+        status = row["status"]
+        title = row["snippet"]["title"].replace("\n", " ")
+        summarize(f"Reviewed video {video_id} | {title} | {status['privacyStatus']} | "
+                  f"{status.get('publishAt') or 'unscheduled'} | saved stage {job['stage']}")
+
+
+def release_saved_proof(state, yt, now, job, approval):
+    video_id = job["video_id"]
+    if job.get("quality", {}).get("passed") is not True or not job.get("thumbnail_set"):
+        raise RuntimeError("The saved release is missing passing quality or thumbnail evidence")
+    original_live.check_distribution(yt, video_id)
+    status = yt.video(video_id)["status"]
+    check_proof(yt, video_id, job)
+    binding = {"channel_id": yt.expected, "video_id": video_id, "approval": approval}
+    old = job.get("approved_release")
+    if old and any(old.get(k) != v for k, v in binding.items()):
+        raise RuntimeError("The saved reservation has a different release approval")
+    if status["privacyStatus"] == "public":
+        if not old:
+            raise RuntimeError("An existing public video has no managed release")
+        job["stage"] = "scheduled"
+        state.save()
+        summarize(f"Already public | {video_id} | recorded release {job['publish_at']}")
+        return
+    if job["stage"] == "scheduled" and status.get("publishAt"):
+        summarize(f"Already scheduled | {video_id} | {job['publish_at']}")
+        return
+    records = [row for row in state.data["jobs"].values() if row is not job]
+    known = {row["video_id"] for row in state.data["jobs"].values() if row.get("video_id")}
+    records += yt.other_publications(known)
+    if status.get("publishAt"):
+        # Reconcile a completed API write if the runner stopped before its final checkpoint.
+        when = datetime.fromisoformat(job["publish_at"])
+    else:
+        now = max(now, datetime.now(timezone.utc))
+        when = datetime.fromisoformat(job["publish_at"]) if old else None
+        if not when or when < now+timedelta(hours=2) or not fits(when, records) or any(
+                occupied.date() == when.date() for occupied, _ in dated_records(records)):
+            when = next_slot(now, records)
+        job["publish_at"] = when.isoformat()
+        job["approved_release"] = {**binding, "publish_at": when.isoformat()}
+        state.save()
+    if not job.get("playlist_id"):
+        register_playlist(state, yt, job)
+    yt.schedule(video_id, when, job.get("disclosure_receipt"))
+    job["stage"] = "scheduled"
+    state.save()
+    summarize(f"Approved existing video scheduled | {video_id} | {when.isoformat()}")
+
+
+def release_approved(state, yt, now):
+    reconcile_publications(state, yt, now)
+    review = listening_profile(state, readonly=True)
+    initial_gate(state, yt, review)
+    morning = original_live.check_proof(state, yt, original_live.KEY)
+    original_live.release_gate(state, yt, morning)
+    if morning["video_id"] != "ygHT_AWXakk":
+        raise RuntimeError("Morning Studies ID differs from the owner-approved Studio record")
+    release_saved_proof(state, yt, now, morning,
+                        "https://github.com/growth1invest-bot/piano-bgm-maker/issues/3#issuecomment-7720138573")
+    amber = proof_job(state, state.data["private_video_id"])
+    title = yt.video(amber["video_id"])["snippet"]["title"]
+    if not title.startswith("Amber Quiet Harbour"):
+        raise RuntimeError("The approved Jazz proof has a different title from Amber Quiet Harbour")
+    release_saved_proof(state, yt, now, amber,
+                        "https://github.com/growth1invest-bot/piano-bgm-maker/issues/3#issuecomment-7687802070")
+    release_audit(state, yt)
+
+
 def weekly(state, yt, now):
     reconcile_publications(state, yt, now)
     records = [job for job in state.data["jobs"].values() if job.get("public_confirmed_at")]
@@ -512,7 +588,7 @@ def pause(state, yt, now):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=("demo", "check", "launch-check", "verify", "approve", "produce", "weekly", "pause", "repair-disclosure", "repair-playlists", "classical-proof", "classical-clear", "form-proof", "form-clear", "reconcile", "show"))
+    parser.add_argument("mode", choices=("demo", "check", "launch-check", "verify", "approve", "produce", "weekly", "pause", "repair-disclosure", "repair-playlists", "classical-proof", "classical-clear", "form-proof", "form-clear", "release-approved", "release-audit", "reconcile", "show"))
     parser.add_argument("--work", type=Path, default=Path(".bgm-build"))
     parser.add_argument("--bank", type=Path)
     parser.add_argument("--state", type=Path)
@@ -576,6 +652,10 @@ def main():
     elif args.mode == "classical-clear":
         classical_live.clearance(state, yt, now)
         summarize("Private Studio and distribution rights clearance recorded for classical A and B.")
+    elif args.mode == "release-approved":
+        release_approved(state, yt, now)
+    elif args.mode == "release-audit":
+        release_audit(state, yt)
     elif args.mode == "reconcile":
         reconcile_publications(state, yt, now)
         summarize("Scheduled publications were reconciled against current YouTube status.")

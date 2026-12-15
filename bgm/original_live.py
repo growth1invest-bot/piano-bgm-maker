@@ -6,6 +6,7 @@ import requests
 from . import classical, classical_form_review as form
 from .art import fingerprint, scene
 from .piano import PIANOS, digest, identify
+from .proof_release import check_visibility
 
 KEY = "original-classical"
 APPROVAL = "https://github.com/growth1invest-bot/piano-bgm-maker/issues/3#issuecomment-7719012957"
@@ -59,14 +60,14 @@ def verify_repertoire(row):
 
 def check_proof(state, yt, key):
     proof = state.data["jobs"].get("5am-original-classical-proof-v4", {})
-    if (state.data.get("original_classical_profile") != profile(key) or proof.get("stage") != "verified"
+    if (state.data.get("original_classical_profile") != profile(key) or (proof.get("stage") != "verified" and not proof.get("approved_release"))
             or not proof.get("thumbnail_set") or not proof.get("video_id")):
         raise RuntimeError("The approved Morning Studies proof has not been verified privately")
     verify_repertoire(proof)
     video_id = proof["video_id"]
     video = yt.video(video_id)
     status = video["status"]
-    yt.private_processed(status)
+    check_visibility(yt, proof, status)
     if not yt.disclosure_confirmed(status, video_id, proof.get("disclosure_receipt")):
         raise RuntimeError("Morning Studies disclosure has not been verified")
     return proof
