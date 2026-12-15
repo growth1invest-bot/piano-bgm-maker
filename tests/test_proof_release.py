@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from bgm.operations import release_saved_proof
+from bgm.operations import release_approved, release_saved_proof
 from bgm.proof_release import check_visibility
 
 
@@ -48,3 +48,22 @@ class ApprovedFirstReleaseTest(TestCase):
         with self.assertRaisesRegex(RuntimeError, "distribution restriction"):
             release_saved_proof(self.state, self.yt, self.now, self.job, "owner-record")
         self.yt.schedule.assert_not_called()
+
+    @patch("bgm.operations.release_audit")
+    @patch("bgm.operations.release_saved_proof")
+    @patch("bgm.operations.initial_gate")
+    @patch("bgm.operations.listening_profile")
+    @patch("bgm.operations.original_live.release_gate")
+    @patch("bgm.operations.original_live.check_proof", return_value={"video_id": "ygHT_AWXakk"})
+    def test_release_uses_exact_amber_id_even_with_a_title_prefix(self, original, rights, profile,
+                                                               initial, release, audit):
+        self.job.update(mode="verify", video_id="-0qco7nztQ0")
+        self.state.data["private_video_id"] = self.job["video_id"]
+        self.yt.video.return_value["snippet"] = {"title": "Deep Focus Piano | Amber Quiet Harbour · 30 Min"}
+        release_approved(self.state, self.yt, self.now)
+        self.assertEqual([call.args[3]["video_id"] for call in release.call_args_list],
+                         ["ygHT_AWXakk", "-0qco7nztQ0"])
+        self.job["video_id"] = self.state.data["private_video_id"] = "abcdefghijk"
+        with self.assertRaisesRegex(RuntimeError, "differs from the reviewed Amber"):
+            release_approved(self.state, self.yt, self.now)
+        self.assertEqual(release.call_args.args[3]["video_id"], "ygHT_AWXakk")
