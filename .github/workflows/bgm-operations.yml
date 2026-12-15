@@ -57,6 +57,7 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: write
+      actions: read
     env:
       BGM_PROFILE: 5am-studio
       BGM_MODE: ${{ inputs.mode || (github.event_name == 'push' && 'setup') || (github.event.schedule == '23 5 * * 0' && 'weekly' || 'produce') }}
@@ -161,6 +162,7 @@ jobs:
           BGM_LISTENING_PIANO: ${{ vars.BGM_LISTENING_PIANO }}
           BGM_LISTENING_APPROVED_SHA256: ${{ vars.BGM_LISTENING_APPROVED_SHA256 }}
           BGM_CLASSICAL_CHECKS_REVIEWED: ${{ inputs.classical_checks_reviewed }}
+          BGM_FORM_ARTIFACT_TOKEN: ${{ env.BGM_MODE == 'form-proof' && github.token || '' }}
           BGM_FORM_CHECKS_REVIEWED: ${{ inputs.form_checks_reviewed }}
           BGM_RESUME_ONLY: ${{ inputs.resume_only }}
           BGM_PROOF_REVIEWED: ${{ inputs.proof_reviewed }}
