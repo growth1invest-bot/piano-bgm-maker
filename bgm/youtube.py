@@ -127,13 +127,30 @@ class YouTube:
         raise RuntimeError(f"Pagination limit reached for {path}")
 
     def video(self, video_id):
+        video = self.video_or_none(video_id)
+        if video is None:
+            raise ValueError("Video is missing or is outside the verified channel")
+        return video
+
+    def video_or_none(self, video_id):
         if not VIDEO_ID.fullmatch(video_id):
             raise ValueError("Invalid video ID")
-        result = self.data("GET", "videos", params={"part": "snippet,status,processingDetails",
+        result = self.data("GET", "videos", params={"part": "snippet,status,processingDetails,contentDetails",
                                                   "id": video_id})["items"]
+        if not result:
+            return None
         if len(result) != 1 or result[0]["id"] != video_id or result[0]["snippet"]["channelId"] != self.expected:
             raise ValueError("Video is missing or is outside the verified channel")
         return result[0]
+
+    def delete_private_proof(self, video_id, title):
+        video = self.video(video_id)
+        status = video["status"]
+        if (video["snippet"]["title"] != title or status.get("privacyStatus") != "private"
+                or status.get("publishAt")):
+            raise RuntimeError("Only the identified unscheduled private proof can be deleted")
+        call(self.session, "DELETE", f"{DATA}/videos", operation="delete private proof",
+             expected=(204,), retry=False, params={"id": video_id})
 
     def find_upload(self, identifier):
         uploads = self.channel["contentDetails"]["relatedPlaylists"]["uploads"]
