@@ -28,7 +28,7 @@ class OriginalLiveTest(TestCase):
                           license={"source_works": [], "soundfont_sha256": live.APPROVED["soundfont_sha256"]})
 
     def test_artifact_download_requires_auth_and_matches_approved_bytes(self):
-        response = Mock()
+        response = Mock(status_code=200)
         response.__enter__ = Mock(return_value=response)
         response.__exit__ = Mock(return_value=False)
         response.iter_content.return_value = (b"approved", b" audio")

@@ -112,17 +112,21 @@ def download_proof(path):
     token = os.environ.get("BGM_FORM_ARTIFACT_TOKEN")
     if not token:
         raise RuntimeError("An Actions artifact read token is required for the approved MP3")
-    with requests.get(ARTIFACT, headers={"Authorization": f"Bearer {token}",
-                                        "Accept": "application/vnd.github+json"},
-                      stream=True, timeout=(15, 90)) as response:
-        response.raise_for_status()
-        length = 0
-        with path.open("wb") as target:
-            for chunk in response.iter_content(chunk_size=1024*1024):
-                length += len(chunk)
-                if length > 38_000_000:
-                    raise ValueError("Unexpected approved MP3 size")
-                target.write(chunk)
+    try:
+        with requests.get(ARTIFACT, headers={"Authorization": f"Bearer {token}",
+                                            "Accept": "application/vnd.github+json"},
+                          stream=True, timeout=(15, 90)) as response:
+            if response.status_code != 200:
+                raise RuntimeError(f"Approved MP3 download failed (HTTP {response.status_code})")
+            length = 0
+            with path.open("wb") as target:
+                for chunk in response.iter_content(chunk_size=1024*1024):
+                    length += len(chunk)
+                    if length > 38_000_000:
+                        raise ValueError("Unexpected approved MP3 size")
+                    target.write(chunk)
+    except requests.RequestException:
+        raise RuntimeError("The approved MP3 could not be downloaded") from None
     if digest(path) != APPROVED["approved_audio_sha256"]:
         raise ValueError("The downloaded MP3 differs from the owner-approved artifact")
 
