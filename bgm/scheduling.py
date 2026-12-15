@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta
 
 LIMITS = ((7, 5), (30, 20))
-TARGETS = {"jazz": 8, "classical-b": 8, "classical-a": 4}
+TARGETS = {"jazz": 12, "original-classical": 8}
 
 
 def dated_records(records):

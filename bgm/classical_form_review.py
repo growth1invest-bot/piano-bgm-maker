@@ -2,8 +2,10 @@
 
 import argparse
 from collections import Counter
+from difflib import SequenceMatcher
 import json
 from pathlib import Path
+from random import Random
 import tempfile
 
 import mido
@@ -56,28 +58,56 @@ def step_ratio(pitches):
     return round(sum(0 < abs(i) <= 2 for i in intervals) / max(1, len(intervals)), 4)
 
 
-def render(out, bank, mode):
+def related_contours(first, second):
+    """Guard against edits of the same passage even when the ornament count changes."""
+    return first == second or SequenceMatcher(None, first, second, autojunk=False).ratio() >= 0.86
+
+
+def render(out, bank, mode, *, production_id=None, history=()):
     _, piano = identify(bank)
     references = audited_fragments()
     out.mkdir(parents=True, exist_ok=False)
     movements = []
     encountered = set()
+    prior = [tuple(chapter["composition_intervals"]) for row in history
+             for chapter in row.get("chapters", []) if chapter.get("composition_intervals")]
+    rng = Random(production_id)
+    movements_plan = MODES[mode]
+    if production_id:
+        movements_plan = [(key, tuple(rng.randrange(3) for _ in range(3)), groove, seconds)
+                          for key, _, groove, seconds in movements_plan]
     with tempfile.TemporaryDirectory(prefix="form-", dir=out) as temporary:
         scratch = Path(temporary)
         listing = []
-        for index, (key, theme, groove, seconds) in enumerate(MODES[mode]):
+        for index, (key, theme, groove, seconds) in enumerate(movements_plan):
             movement = scratch / str(index)
             movement.mkdir()
             score = movement / "performance.mid"
-            info = write_score(score, theme, key, groove, seconds, f"v4-{index}")
-            lead = info["upper_voice"]
-            shape = contour(lead)
-            if not shape or len(set(lead)) < 6 or shape in encountered or fragments(lead) & references:
+            for attempt in range(48 if production_id else 1):
+                variation = f"{production_id}:{index}:{attempt}" if production_id else None
+                try:
+                    info = write_score(score, theme, key, groove, seconds, f"v4-{index}", variation=variation)
+                except ValueError:
+                    if not production_id:
+                        raise
+                    theme = tuple(rng.randrange(3) for _ in range(3))
+                    continue
+                lead = info["upper_voice"]
+                shape = contour(lead)
+                if (shape and len(set(lead)) >= 6 and shape not in encountered
+                        and not fragments(lead) & references
+                        and (not production_id or not any(related_contours(shape, old) for old in prior))):
+                    break
+                if production_id:
+                    theme = tuple(rng.randrange(3) for _ in range(3))
+            else:
                 raise ValueError("Melody failed originality or variety checks")
             encountered.add(shape)
+            if production_id:
+                prior.append(shape)
             info["melody_step_ratio"] = step_ratio(lead)
             wav, checks = render_performance(bank, movement, f"movement {index+1}", seconds, info,
-                                              excerpt=index+1 == len(MODES[mode]))
+                                              excerpt=index+1 == len(movements_plan))
             info["quality"] = {name: checks[name] for name in ("lufs", "true_peak_dbtp", "dynamic_range_lu",
                                                              "detected_silence_seconds")}
             info["midi_sha256"] = digest(score)

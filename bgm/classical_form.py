@@ -1,6 +1,6 @@
 """Compose original ternary piano pieces from authored phrases and functional harmony."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import product
 from pathlib import Path
 import random
@@ -125,8 +125,36 @@ def accompaniment(bars, key):
         yield previous
 
 
-def write_score(path: Path, theme, key, groove, seconds, seed, *, expressive=True):
+def vary_melody(bars, seed):
+    """Create new phrase interiors without changing cadence destinations."""
+    rng = random.Random(seed)
+    opening_edits = {}
+    result = []
+    for i, bar in enumerate(bars):
+        if bar.position not in {1, 2, 3, 4, 5} or bar.chord in {"V/V", "V/vi", "I64"}:
+            result.append(bar)
+            continue
+        if 32 <= i < 40:
+            result.append(replace(bar, lead=opening_edits.get(bar.position, bar.lead)))
+            continue
+        first, second = bar.lead
+        following = bars[i+1].lead[0]
+        chord = HARMONY[bar.chord][1]
+        options = [p for p in range(69, 83) if p % 12 in chord and p != first
+                   and abs(first-p) <= 7 and abs(following-p) <= 7]
+        if options and rng.random() < 0.86:
+            second = rng.choice(options)
+        lead = (first, second)
+        if i < 8:
+            opening_edits[bar.position] = lead
+        result.append(replace(bar, lead=lead))
+    return result
+
+
+def write_score(path: Path, theme, key, groove, seconds, seed, *, expressive=True, variation=None):
     bars = form(theme)
+    if variation is not None:
+        bars = vary_melody(bars, variation)
     voiced = list(accompaniment(bars, key))
     timeline = []
     lead_notes = []

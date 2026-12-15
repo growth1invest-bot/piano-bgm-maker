@@ -7,7 +7,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import classical, classical_live
+from . import classical, classical_live, original_live
 from .analytics import PACIFIC, collect, query, reporting
 from .art import fingerprint, scene, thumbnail
 from .editorial import THEMES, choose_duration, choose_theme, plan
@@ -172,10 +172,17 @@ def repair_legacy_disclosure(state, yt):
     summarize("Legacy disclosure repaired; existing proof remains private and ineligible for approval.")
 
 
+def classical_backend(key):
+    return original_live if key == original_live.KEY else classical_live
+
+
 def job_to_run(state, operation, now, review=None):
     records = list(state.data["jobs"].values())
     hold = operation == "produce" and classical_live.claims_ledger()["publication_hold"]
-    active_records = [job for job in records if not hold or not job.get("classical_profile")
+    held_profiles = set(classical_live.APPROVED) if hold else set()
+    if operation == "produce" and not original_live.eligible(state):
+        held_profiles.add(original_live.KEY)
+    active_records = [job for job in records if job.get("classical_profile") not in held_profiles
                       or job["stage"] == "scheduled"]
     pending = [job for job in active_records if job["mode"] == operation
                and job["stage"] not in ("scheduled", "verified", "quality_rejected", "paused", "abandoned")]
@@ -195,7 +202,7 @@ def job_to_run(state, operation, now, review=None):
         return None
     slot = now.date().isoformat()
     identifier = f"5am-{operation}-{slot}" if review is None else f"5am-v{MUSIC_VERSION}-{operation}-{slot}"
-    if hold and identifier in state.data["jobs"] and state.data["jobs"][identifier].get("classical_profile"):
+    if identifier in state.data["jobs"] and state.data["jobs"][identifier].get("classical_profile") in held_profiles:
         identifier = f"5am-v{MUSIC_VERSION}-produce-jazz-{slot}"
     if identifier in state.data["jobs"] or any(
             row["mode"] == "produce" and row["identifier"].endswith(slot) for row in active_records if operation == "produce"):
@@ -203,12 +210,14 @@ def job_to_run(state, operation, now, review=None):
     key = "jazz"
     if operation == "produce" and review:
         candidate = next_slot(now, active_records)
-        cleared = classical_live.eligible(state)
-        keys = [key for key in TARGETS if key == "jazz" or key in cleared]
+        keys = ["jazz"]
+        if original_live.eligible(state) and review.get("piano") == "yamaha":
+            keys.append(original_live.KEY)
         key = allocation(records, keys, candidate)
     if key != "jazz":
         job = {"identifier": identifier, "theme": "focus", "mode": operation, "stage": "planned",
-               "plan": {"minutes": 30}, "classical_profile": key, "classical_review": classical_live.profile(key)}
+               "plan": {"identifier": identifier, "minutes": 30}, "classical_profile": key,
+               "classical_review": classical_backend(key).profile(key)}
         state.data["jobs"][identifier] = job
         state.save()
         return job
@@ -253,7 +262,12 @@ def reconcile_publications(state, yt, now):
         raise RuntimeError("A scheduled video did not become public. Verify YouTube Studio and the API project audit.")
 
 def register_playlist(state, yt, job):
-    name = "Classical Piano for Focus | 作業用クラシック" if job.get("classical_profile") else f"5AM STUDIO | {THEMES[job['theme']][1]}"
+    if job.get("classical_profile") == original_live.KEY:
+        name = "5AM STUDIO | Original Classical Piano"
+    elif job.get("classical_profile"):
+        name = "Classical Piano for Focus | 作業用クラシック"
+    else:
+        name = f"5AM STUDIO | {THEMES[job['theme']][1]}"
     title = job.setdefault("playlist_title", name)
     try:
         playlist_id = yt.add_to_playlist(job["video_id"], title,
@@ -297,9 +311,10 @@ def produce(state, yt, operation, now, work, bank, review, *, resume_only=False,
             raise RuntimeError("Resume requires an unscheduled private upload")
         summarize("Resuming the saved dedicated-channel private upload; no new upload will be made.")
     elif proof_profile:
-        job = classical_live.prepare_proof(state, proof_profile, now)
+        backend = classical_backend(proof_profile)
+        job = backend.prepare_proof(state, proof_profile, now)
         if job["stage"] == "verified":
-            classical_proof_summary(classical_live.check_proof(state, yt, proof_profile))
+            classical_proof_summary(backend.check_proof(state, yt, proof_profile))
             return
     else:
         job = job_to_run(state, operation, now, review)
@@ -312,12 +327,14 @@ def produce(state, yt, operation, now, work, bank, review, *, resume_only=False,
                 return
         summarize("No new production slot. The proof, daily slot or rolling 30-day cap is already accounted for.")
         return
-    is_classical = bool(job.get("classical_profile"))
+    key = job.get("classical_profile")
+    is_classical = bool(key)
+    backend = classical_backend(key)
     if is_classical:
         if actual != "yamaha":
             raise RuntimeError("The classical profile requires the approved Yamaha piano")
         if operation == "produce":
-            classical_live.release_gate(state, yt, job)
+            backend.release_gate(state, yt, job)
     run_key = os.environ.get("GITHUB_RUN_ID", now.isoformat())+"."+os.environ.get("GITHUB_RUN_ATTEMPT", "1")
     if not reserve(state, now, run_key):
         summarize("Monthly production runtime reserve reached. No render or upload started.")
@@ -328,7 +345,7 @@ def produce(state, yt, operation, now, work, bank, review, *, resume_only=False,
         if not job.get("thumbnail_set"):
             path.mkdir(parents=True, exist_ok=False)
             if is_classical:
-                classical_live.thumbnail(job, path/"thumbnail.jpg")
+                backend.thumbnail(job, path/"thumbnail.jpg")
             else:
                 metadata = job["plan"]
                 image = scene(metadata["identifier"], 0, metadata["motif"], metadata["palette"])
@@ -340,7 +357,7 @@ def produce(state, yt, operation, now, work, bank, review, *, resume_only=False,
         started = datetime.now(timezone.utc)
         try:
             if is_classical:
-                manifest = classical_live.render(job, path, bank, history)
+                manifest = backend.render(job, path, bank, history)
                 job["art_seed"] = manifest["art_seed"]
                 job["plan"]["title"] = manifest["title"]
             else:
@@ -353,6 +370,10 @@ def produce(state, yt, operation, now, work, bank, review, *, resume_only=False,
             state.save()
             raise
         job.update({key: manifest[key] for key in ("quality", "license", "chapters", "video_sha256")})
+        if "audio_sha256" in manifest:
+            job["audio_sha256"] = manifest["audio_sha256"]
+        if key == original_live.KEY:
+            original_live.verify_repertoire(job)
         job["production_cost"] = {"paid_api_requests": 0, "runner": "standard Linux / public GitHub Actions",
                                   "render_seconds": round((datetime.now(timezone.utc)-started).total_seconds()),
                                   "reserved_runner_minutes": RUN_MINUTES, "billed_amount": None}
@@ -370,6 +391,8 @@ def produce(state, yt, operation, now, work, bank, review, *, resume_only=False,
         raise RuntimeError("Unexpected visibility of the existing upload")
     if job.get("quality", {}).get("passed") is not True:
         raise RuntimeError("The saved video has no passing quality report")
+    if key == original_live.KEY:
+        original_live.verify_repertoire(job)
     yt.wait_for_processing(video_id)
     receipt = yt.ensure_disclosure(video_id, job.get("disclosure_receipt"))
     if receipt != job.get("disclosure_receipt"):
@@ -382,7 +405,7 @@ def produce(state, yt, operation, now, work, bank, review, *, resume_only=False,
     if proof_profile:
         job["stage"] = "verified"
         state.save()
-        classical_proof_summary(classical_live.check_proof(state, yt, proof_profile))
+        classical_proof_summary(backend.check_proof(state, yt, proof_profile))
         return
     if operation == "verify":
         job["stage"] = "verified"
@@ -390,6 +413,9 @@ def produce(state, yt, operation, now, work, bank, review, *, resume_only=False,
         state.save()
         proof_links(yt, video_id, job)
         return
+    if key == original_live.KEY:
+        original_live.release_gate(state, yt, job)
+        original_live.check_distribution(yt, video_id)
     if not job.get("playlist_id"):
         register_playlist(state, yt, job)
     others = [row for row in state.data["jobs"].values() if row is not job]
@@ -461,7 +487,7 @@ def pause(state, yt, now):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=("demo", "check", "launch-check", "verify", "approve", "produce", "weekly", "pause", "repair-disclosure", "repair-playlists", "classical-proof", "classical-clear", "reconcile", "show"))
+    parser.add_argument("mode", choices=("demo", "check", "launch-check", "verify", "approve", "produce", "weekly", "pause", "repair-disclosure", "repair-playlists", "classical-proof", "classical-clear", "form-proof", "form-clear", "reconcile", "show"))
     parser.add_argument("--work", type=Path, default=Path(".bgm-build"))
     parser.add_argument("--bank", type=Path)
     parser.add_argument("--state", type=Path)
@@ -512,6 +538,12 @@ def main():
         weekly(state, yt, now)
     elif args.mode == "pause":
         pause(state, yt, now)
+    elif args.mode == "form-proof":
+        produce(state, yt, args.mode, now, args.work, args.bank, listening_profile(state, readonly=True),
+                proof_profile=original_live.KEY)
+    elif args.mode == "form-clear":
+        original_live.clearance(state, yt, now)
+        summarize("Studio Content ID and distribution clearance was recorded for Morning Studies.")
     elif args.mode == "classical-proof":
         review = listening_profile(state, readonly=True)
         for key in classical_live.APPROVED:
