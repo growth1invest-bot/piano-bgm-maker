@@ -535,9 +535,8 @@ def release_approved(state, yt, now):
     release_saved_proof(state, yt, now, morning,
                         "https://github.com/growth1invest-bot/piano-bgm-maker/issues/3#issuecomment-7720138573")
     amber = proof_job(state, state.data["private_video_id"])
-    title = yt.video(amber["video_id"])["snippet"]["title"]
-    if not title.startswith("Amber Quiet Harbour"):
-        raise RuntimeError("The approved Jazz proof has a different title from Amber Quiet Harbour")
+    if amber["video_id"] != "-0qco7nztQ0":
+        raise RuntimeError("The approved Jazz proof ID differs from the reviewed Amber Quiet Harbour video")
     release_saved_proof(state, yt, now, amber,
                         "https://github.com/growth1invest-bot/piano-bgm-maker/issues/3#issuecomment-7687802070")
     release_audit(state, yt)
