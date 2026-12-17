@@ -1,0 +1,695 @@
+{
+  "movements": [
+    {
+      "title": "First Light – approved theme",
+      "key_shift": 0,
+      "first_bar": 0,
+      "form": "AABDCBCADBABCDBC",
+      "bars": 128,
+      "first_voice_bars": {
+        "inner": 64,
+        "upper": 64
+      },
+      "bars_with_inner_and_upper_overlap_at_least_half_beat": 128,
+      "distinct_eight_bar_phrases": 13,
+      "bpm_range": [
+        138,
+        145
+      ],
+      "voice_ranges": {
+        "bass": [
+          36,
+          50
+        ],
+        "pulses": [
+          51,
+          59
+        ],
+        "inner": [
+          60,
+          68
+        ],
+        "upper": [
+          72,
+          79
+        ],
+        "brush": [
+          42,
+          42
+        ]
+      },
+      "source_works": [],
+      "start_seconds": 0.0
+    },
+    {
+      "title": "Glass Circuit",
+      "key_shift": 2,
+      "first_bar": 128,
+      "form": "AABDACBBCDABDCABC",
+      "bars": 136,
+      "first_voice_bars": {
+        "inner": 68,
+        "upper": 68
+      },
+      "bars_with_inner_and_upper_overlap_at_least_half_beat": 136,
+      "distinct_eight_bar_phrases": 11,
+      "bpm_range": [
+        139,
+        146
+      ],
+      "voice_ranges": {
+        "bass": [
+          36,
+          50
+        ],
+        "pulses": [
+          50,
+          59
+        ],
+        "inner": [
+          60,
+          68
+        ],
+        "upper": [
+          72,
+          77
+        ],
+        "brush": [
+          42,
+          42
+        ]
+      },
+      "source_works": [],
+      "start_seconds": 214.6
+    },
+    {
+      "title": "Paper Bridges",
+      "key_shift": -2,
+      "first_bar": 264,
+      "form": "ABADCBACDBACABCDC",
+      "bars": 136,
+      "first_voice_bars": {
+        "inner": 68,
+        "upper": 68
+      },
+      "bars_with_inner_and_upper_overlap_at_least_half_beat": 136,
+      "distinct_eight_bar_phrases": 9,
+      "bpm_range": [
+        137,
+        144
+      ],
+      "voice_ranges": {
+        "bass": [
+          36,
+          50
+        ],
+        "pulses": [
+          51,
+          59
+        ],
+        "inner": [
+          60,
+          68
+        ],
+        "upper": [
+          72,
+          79
+        ],
+        "brush": [
+          42,
+          42
+        ]
+      },
+      "source_works": [],
+      "start_seconds": 440.94
+    },
+    {
+      "title": "Parallel Windows",
+      "key_shift": 3,
+      "first_bar": 400,
+      "form": "ABACDBDACBBADCBCC",
+      "bars": 136,
+      "first_voice_bars": {
+        "inner": 68,
+        "upper": 68
+      },
+      "bars_with_inner_and_upper_overlap_at_least_half_beat": 136,
+      "distinct_eight_bar_phrases": 14,
+      "bpm_range": [
+        138,
+        145
+      ],
+      "voice_ranges": {
+        "bass": [
+          36,
+          50
+        ],
+        "pulses": [
+          51,
+          59
+        ],
+        "inner": [
+          60,
+          68
+        ],
+        "upper": [
+          72,
+          79
+        ],
+        "brush": [
+          42,
+          42
+        ]
+      },
+      "source_works": [],
+      "start_seconds": 669.98
+    },
+    {
+      "title": "Quiet Dispatch",
+      "key_shift": -3,
+      "first_bar": 536,
+      "form": "ABBDACBADBCACDBCC",
+      "bars": 136,
+      "first_voice_bars": {
+        "inner": 68,
+        "upper": 68
+      },
+      "bars_with_inner_and_upper_overlap_at_least_half_beat": 136,
+      "distinct_eight_bar_phrases": 13,
+      "bpm_range": [
+        136,
+        143
+      ],
+      "voice_ranges": {
+        "bass": [
+          36,
+          50
+        ],
+        "pulses": [
+          51,
+          59
+        ],
+        "inner": [
+          60,
+          68
+        ],
+        "upper": [
+          72,
+          79
+        ],
+        "brush": [
+          42,
+          42
+        ]
+      },
+      "source_works": [],
+      "start_seconds": 897.81
+    },
+    {
+      "title": "Signals in Glass",
+      "key_shift": 5,
+      "first_bar": 672,
+      "form": "AABBDCABDCABCABDC",
+      "bars": 136,
+      "first_voice_bars": {
+        "inner": 68,
+        "upper": 68
+      },
+      "bars_with_inner_and_upper_overlap_at_least_half_beat": 136,
+      "distinct_eight_bar_phrases": 10,
+      "bpm_range": [
+        139,
+        146
+      ],
+      "voice_ranges": {
+        "bass": [
+          36,
+          50
+        ],
+        "pulses": [
+          51,
+          59
+        ],
+        "inner": [
+          60,
+          68
+        ],
+        "upper": [
+          72,
+          77
+        ],
+        "brush": [
+          42,
+          42
+        ]
+      },
+      "source_works": [],
+      "start_seconds": 1128.88
+    },
+    {
+      "title": "Night Relay",
+      "key_shift": 1,
+      "first_bar": 808,
+      "form": "ADABCBADDACBCABCC",
+      "bars": 136,
+      "first_voice_bars": {
+        "inner": 68,
+        "upper": 68
+      },
+      "bars_with_inner_and_upper_overlap_at_least_half_beat": 136,
+      "distinct_eight_bar_phrases": 14,
+      "bpm_range": [
+        138,
+        145
+      ],
+      "voice_ranges": {
+        "bass": [
+          36,
+          50
+        ],
+        "pulses": [
+          51,
+          59
+        ],
+        "inner": [
+          60,
+          68
+        ],
+        "upper": [
+          72,
+          79
+        ],
+        "brush": [
+          42,
+          42
+        ]
+      },
+      "source_works": [],
+      "start_seconds": 1355.21
+    },
+    {
+      "title": "Home Signal",
+      "key_shift": -1,
+      "first_bar": 944,
+      "form": "ABCDABCACDBACBCC",
+      "bars": 128,
+      "first_voice_bars": {
+        "inner": 64,
+        "upper": 64
+      },
+      "bars_with_inner_and_upper_overlap_at_least_half_beat": 128,
+      "distinct_eight_bar_phrases": 10,
+      "bpm_range": [
+        137,
+        144
+      ],
+      "voice_ranges": {
+        "bass": [
+          36,
+          50
+        ],
+        "pulses": [
+          51,
+          59
+        ],
+        "inner": [
+          60,
+          68
+        ],
+        "upper": [
+          72,
+          77
+        ],
+        "brush": [
+          42,
+          42
+        ]
+      },
+      "source_works": [],
+      "start_seconds": 1582.66
+    }
+  ],
+  "source_works": [],
+  "similarity": [
+    {
+      "movements": [
+        1,
+        2
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.1343
+    },
+    {
+      "movements": [
+        1,
+        3
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.1538
+    },
+    {
+      "movements": [
+        1,
+        4
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.0779
+    },
+    {
+      "movements": [
+        1,
+        5
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.1096
+    },
+    {
+      "movements": [
+        1,
+        6
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.0704
+    },
+    {
+      "movements": [
+        1,
+        7
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.1711
+    },
+    {
+      "movements": [
+        1,
+        8
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.2167
+    },
+    {
+      "movements": [
+        2,
+        3
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.2037
+    },
+    {
+      "movements": [
+        2,
+        4
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.058
+    },
+    {
+      "movements": [
+        2,
+        5
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.0597
+    },
+    {
+      "movements": [
+        2,
+        6
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.2222
+    },
+    {
+      "movements": [
+        2,
+        7
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.1286
+    },
+    {
+      "movements": [
+        2,
+        8
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.1053
+    },
+    {
+      "movements": [
+        3,
+        4
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.0435
+    },
+    {
+      "movements": [
+        3,
+        5
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.1475
+    },
+    {
+      "movements": [
+        3,
+        6
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.1818
+    },
+    {
+      "movements": [
+        3,
+        7
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.1642
+    },
+    {
+      "movements": [
+        3,
+        8
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.1071
+    },
+    {
+      "movements": [
+        4,
+        5
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.0541
+    },
+    {
+      "movements": [
+        4,
+        6
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.1061
+    },
+    {
+      "movements": [
+        4,
+        7
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.075
+    },
+    {
+      "movements": [
+        4,
+        8
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.0448
+    },
+    {
+      "movements": [
+        5,
+        6
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.1452
+    },
+    {
+      "movements": [
+        5,
+        7
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.1053
+    },
+    {
+      "movements": [
+        5,
+        8
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.0625
+    },
+    {
+      "movements": [
+        6,
+        7
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.1286
+    },
+    {
+      "movements": [
+        6,
+        8
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.05
+    },
+    {
+      "movements": [
+        7,
+        8
+      ],
+      "shared_eight_bar_phrases": 0,
+      "two_bar_motif_jaccard_similarity": 0.0857
+    }
+  ],
+  "tempo_range_bpm": [
+    136.41,
+    146.44
+  ],
+  "distinct_transposition_normalized_eight_bar_phrases": 97,
+  "instrumentation_B": {
+    "piano": 7808,
+    "strings": 2136,
+    "bass": 3544,
+    "brush": 712
+  },
+  "A": {
+    "filename": "Focus Velocity Ver.2 A - 30min.mp3",
+    "audio": {
+      "lufs": -18.4,
+      "true_peak": -4.9,
+      "lra": 1.9,
+      "momentary_p95": -16.7,
+      "five_minute_median_short_term_lufs": [
+        -18.6,
+        -18.5,
+        -18.2,
+        -18.1,
+        -18.4,
+        -18.4
+      ],
+      "seconds": 1800.045714,
+      "passed": true,
+      "sha256": "cf15535f446a9fb7087888f69ef656ec3c3372910123fbc4402197b74e9b79ca"
+    },
+    "midi_sha256": "6a69475beece28417b9f40d43d64b34986c86b71b43a4673e53183c1b6a01384",
+    "transitions": [
+      {
+        "start_seconds": 214.6,
+        "rms_gap_db": 0.2
+      },
+      {
+        "start_seconds": 440.94,
+        "rms_gap_db": 0.4
+      },
+      {
+        "start_seconds": 669.98,
+        "rms_gap_db": 0.5
+      },
+      {
+        "start_seconds": 897.81,
+        "rms_gap_db": 0.5
+      },
+      {
+        "start_seconds": 1128.88,
+        "rms_gap_db": 0.9
+      },
+      {
+        "start_seconds": 1355.21,
+        "rms_gap_db": 1.0
+      },
+      {
+        "start_seconds": 1582.66,
+        "rms_gap_db": 0.2
+      }
+    ]
+  },
+  "B": {
+    "filename": "Focus Velocity Ver.2 B - 30min.mp3",
+    "audio": {
+      "lufs": -18.4,
+      "true_peak": -3.7,
+      "lra": 2.1,
+      "momentary_p95": -16.6,
+      "five_minute_median_short_term_lufs": [
+        -18.6,
+        -18.5,
+        -18.2,
+        -18.3,
+        -18.2,
+        -18.5
+      ],
+      "seconds": 1800.045714,
+      "passed": true,
+      "sha256": "fb5853ce22cc38109f320f9bc1d6d021aea49590fa02f8d4a49d413114c41d98"
+    },
+    "piano_midi_sha256": "435d43efcc4603ec659c065361b2a4ad7053da10f59413d4f9144986f974096f",
+    "pre_master_stem_dbfs_rms": {
+      "piano": -39.86,
+      "strings": -40.45,
+      "bass": -40.68,
+      "brush": -57.97
+    },
+    "instrument_note_counts": {
+      "piano": 7808,
+      "strings": 2136,
+      "bass": 3544,
+      "brush": 712
+    },
+    "credit": "Strings, bass and brush: original 5AM STUDIO additive/noise synthesis, no recorded samples. Arrangement and MIDI: original 5AM STUDIO research score.",
+    "transitions": [
+      {
+        "start_seconds": 214.6,
+        "rms_gap_db": 0.8
+      },
+      {
+        "start_seconds": 440.94,
+        "rms_gap_db": 0.2
+      },
+      {
+        "start_seconds": 669.98,
+        "rms_gap_db": 0.8
+      },
+      {
+        "start_seconds": 897.81,
+        "rms_gap_db": 0.6
+      },
+      {
+        "start_seconds": 1128.88,
+        "rms_gap_db": 0.4
+      },
+      {
+        "start_seconds": 1355.21,
+        "rms_gap_db": 1.2
+      },
+      {
+        "start_seconds": 1582.66,
+        "rms_gap_db": 0.4
+      }
+    ]
+  },
+  "piano": {
+    "name": "Yamaha C5 Salamander",
+    "url": "https://freepats.zenvoid.org/Piano/SalamanderGrandPiano/SalamanderGrandPiano-SF2-V3+20200602.tar.xz",
+    "archive_sha256": "15edb061d7ba60d58332f72dba8f8ce40988048cc703f935e6320f37d650e213",
+    "sha256": "712d0e681efbe5203a8014e9b3e84168f1908c82f2f6fb13bd2c77d6d72c70b7",
+    "source": "https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html#SalamanderGrandPiano",
+    "spdx": "CC-BY-3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "credit": "Piano samples: Salamander Grand Piano (Yamaha C5), by Alexander Holm; FreePats SF2 conversion by Roberto, V3+20200602. Source: https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html#SalamanderGrandPiano | CC BY 3.0: https://creativecommons.org/licenses/by/3.0/ | Changes: rendered from original MIDI, trimmed/faded, normalized and encoded."
+  }
+}
