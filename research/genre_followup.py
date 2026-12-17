@@ -97,17 +97,18 @@ def render_boost(out, bank, piano):
     return data
 
 
-def focus_score():
-    chords = [chord for section in FOCUS_FORM for chord in FOCUS_HARMONY[section].split()]
-    rng = random.Random("5am/focus/dialogue")
+def focus_score(form=FOCUS_FORM, harmony=None, shape=(0, 2, 4, 3, 5, 3, 1, 0),
+                seed="5am/focus/dialogue", tempo_offset=0):
+    harmony = FOCUS_HARMONY if harmony is None else harmony
+    chords = [chord for section in form for chord in harmony[section].split()]
+    rng = random.Random(seed)
     lines = {"inner": 62, "upper": 72}
     notes, tempi, owners, phrases = [], [], Counter(), set()
     cells = []
     voicing = (50, 55, 59)
-    shape = (0, 2, 4, 3, 5, 3, 1, 0)
     for i, chord in enumerate(chords):
         phrase, bar = divmod(i, 8)
-        section = FOCUS_FORM[phrase]
+        section = form[phrase]
         final = i == len(chords)-1
         pc = tones(chord, 0)
         bass = bass_root(chord, 0)
@@ -165,7 +166,7 @@ def focus_score():
             phrases.add(tuple(cells))
             cells = []
         bpm = (140 if section == "B" else 144)+(1 if section == "C" else 0)
-        tempi.append(bpm-(2 if bar == 7 else 0))
+        tempi.append(bpm+tempo_offset-(2 if bar == 7 else 0))
     by_bar = {role: {} for role in ("inner", "upper")}
     for note in notes:
         role = ROLE[note.hand]
@@ -177,7 +178,7 @@ def focus_score():
     if len(phrases) < 9 or min(owners.values()) < 0.44*len(chords) or overlap < 0.9*len(chords):
         raise ValueError(f"Focus voice interactions: {len(phrases)} phrases, {owners} handoffs, {overlap} overlaps")
     return notes, tempi, {
-        "form": FOCUS_FORM, "bars": len(tempi), "first_voice_bars": dict(owners),
+        "form": form, "bars": len(tempi), "first_voice_bars": dict(owners),
         "bars_with_inner_and_upper_overlap_at_least_half_beat": overlap,
         "distinct_eight_bar_phrases": len(phrases), "bpm_range": [min(tempi), max(tempi)],
         "voice_ranges": {name: [min(p), max(p)] for name in ROLE for p in [[n.pitch for n in notes if
@@ -227,9 +228,10 @@ def mix_ensemble(piano_wav, wav, instruments, tempo_map):
             raise ValueError("Unexpected synthesized piano format")
         piano = np.frombuffer(reader.readframes(reader.getnframes()), dtype="<i2").reshape(-1, 2)
     mixture = piano.astype(np.float32)/32768
+    del piano
     starts = np.concatenate(([0.], np.cumsum([4*tempo/1e6 for tempo in tempo_map])))
     rng = np.random.default_rng(5923)
-    rms = {"piano": round(20*math.log10(float(np.sqrt(np.mean(mixture**2)))), 2)}
+    rms = {"piano": round(20*math.log10(float(np.linalg.norm(mixture))/math.sqrt(mixture.size)), 2)}
     for name in ("strings", "bass", "brush"):
         stem = np.zeros(len(mixture), dtype=np.float32)
         for note in instruments[name]:
@@ -240,28 +242,30 @@ def mix_ensemble(piano_wav, wav, instruments, tempo_map):
             stem[sample:sample+len(signal)] += signal
         gain = {"strings": 0.020, "bass": 0.028, "brush": 0.095}[name]
         stem *= gain
-        rms[name] = round(20*math.log10(float(np.sqrt(np.mean(stem**2)))), 2)
+        rms[name] = round(20*math.log10(float(np.linalg.norm(stem))/math.sqrt(stem.size)), 2)
         pan = {"strings": (0.65, 1.0), "bass": (1.0, 1.0), "brush": (1.0, 0.73)}[name]
         mixture[:, 0] += stem*pan[0]
         mixture[:, 1] += stem*pan[1]
-    peak = float(np.max(np.abs(mixture)))
+    peak = max(float(mixture.max()), -float(mixture.min()))
     mixture *= min(1., 0.95/peak)
     with wave.open(str(wav), "wb") as output:
         output.setparams((2, 2, RATE, 0, "NONE", "not compressed"))
-        output.writeframes(np.round(mixture*32767).astype("<i2").tobytes())
+        for start in range(0, len(mixture), 8*RATE):
+            output.writeframesraw(np.round(mixture[start:start+8*RATE]*32767).astype("<i2").tobytes())
     return rms
 
 
-def render_focus(out, bank, piano):
-    notes, tempi, data = focus_score()
-    a = "Focus Velocity Ver.2 A"
-    b = "Focus Velocity Ver.2 B"
+def render_focus(out, bank, piano, score=None, total_seconds=None):
+    notes, tempi, data = focus_score() if score is None else score
+    suffix = " - 30min" if total_seconds else ""
+    a = f"Focus Velocity Ver.2 A{suffix}"
+    b = f"Focus Velocity Ver.2 B{suffix}"
     a_score, b_score = (out/f"{name}.mid" for name in (a, b))
-    seconds, tempo_map = write_midi(a_score, [n for n in notes if ROLE[n.hand] != "brush"], tempi)
+    seconds, tempo_map = write_midi(a_score, [n for n in notes if ROLE[n.hand] != "brush"], tempi, total_seconds)
     data["A"] = {"filename": f"{a}.mp3", "audio": render(a_score, seconds, bank, piano, a),
                  "midi_sha256": digest(a_score)}
     instruments = ensemble_roles(notes)
-    write_midi(b_score, instruments["piano"], tempi)
+    write_midi(b_score, instruments["piano"], tempi, total_seconds)
     piano_wav = out/"focus-b-piano.wav"
     merged = out/"focus-b-mix.wav"
     piano_wave(bank, b_score, piano_wav)

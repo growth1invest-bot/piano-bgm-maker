@@ -10,3 +10,14 @@
 生成ツールはFluidSynth、FFmpeg、Mido、NumPy、Python標準ライブラリ。弦、ベース、ブラシの波形生成はNumPyと標準ライブラリで動き、追加の音源購入や有料サービスを要しません。YouTube上でのContent ID状態は未検証です。
 
 [FreePats](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html#SalamanderGrandPiano) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) · [Debian TimGM6mb](https://packages.debian.org/stable/sound/timgm6mb-soundfont) · [FluidSynth](https://github.com/FluidSynth/fluidsynth) · [NumPyライセンス](https://numpy.org/doc/stable/license.html)
+
+## Focus Velocity Ver.2 B 30分版のクレジット
+
+| 楽器 | 権利の根拠 |
+| --- | --- |
+| ピアノ | Alexander Holmの演奏サンプル、RobertoのFreePats SF2変換。CC BY 3.0の帰属表示をMP3コメントに収録。 |
+| 弦 | 正弦波、倍音、ビブラートを楽譜から合成したオリジナル波形。録音サンプル使用数は0。 |
+| ベース | 基音と減衰する倍音を楽譜から合成したオリジナル波形。録音サンプル使用数は0。 |
+| ブラシ | シードを固定した疑似乱数ノイズと包絡線から合成したオリジナル波形。録音サンプル使用数は0。 |
+
+A・Bは承認済み試作の譜面を1曲目として使用し、残り7曲は同じ作曲方針で制作したオリジナルです。レンダリングやマスタリング用途で使用したソフトウェアのライセンスと、ピアノサンプルのライセンスを別々に記録しています。
