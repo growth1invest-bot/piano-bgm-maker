@@ -138,5 +138,10 @@
         "difference_rms_db": 1.5
       }
     ]
+  },
+  "preservation_artifact": {
+    "id": 17074270880,
+    "download_url": "https://github.com/growth1invest-bot/piano-bgm-maker/actions/runs/49960231326/artifacts/17074270880",
+    "expires_at_utc": "2027-03-17T02:33:09Z"
   }
 }
