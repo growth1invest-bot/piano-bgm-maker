@@ -58,8 +58,19 @@ class WebOAuthTest(unittest.TestCase):
             YouTube.from_env(handle=PROFILE.handle)
         self.assertEqual(session.request.call_count, 1)
 
-    def test_manual_check_has_no_token_output_or_state_side_effect(self):
+    def test_manual_check_rejects_matching_but_wrong_channel(self):
         session = self.mock_session(channel(), channel())
+        with (patch.dict(os.environ, ENV, clear=True), patch("sys.argv", ["ops", "check"]),
+              patch("bgm.youtube.requests.Session", return_value=session),
+              patch("bgm.operations.State") as state,
+              self.assertRaisesRegex(RuntimeError, "Dedicated 5AM STUDIO channel ID mismatch")):
+            main()
+        state.assert_not_called()
+        self.assertEqual([r.args[0] for r in session.request.call_args_list], ["POST", "GET", "GET"])
+
+    def test_manual_check_has_no_token_output_or_state_side_effect(self):
+        dedicated = "UCMUnU0PuqLxUZ4c7xgFP4Mg"
+        session = self.mock_session(channel(dedicated), channel(dedicated))
         with patch.dict(os.environ, ENV, clear=True), patch("sys.argv", ["ops", "check"]):
             with patch("bgm.youtube.requests.Session", return_value=session), patch("bgm.operations.State") as state:
                 stdout = io.StringIO()
