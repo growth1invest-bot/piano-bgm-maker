@@ -7,7 +7,7 @@ from itertools import chain, combinations, product
 
 from PIL import Image
 
-from .art import fingerprint, scene, thumbnail
+from .art import fingerprint, scene, planned_thumbnail
 from .music import compose
 
 from .piano import digest, identify, manifest as piano_manifest
@@ -55,7 +55,7 @@ def render(plan, build, bank, history=(), demo_seconds=None):
         manifest["chapters"].append(score)
         image.save(prefix.with_suffix(".png"))
         if index == 0:
-            thumbnail(image, plan["thumbnail_label"], plan["minutes"], build/"thumbnail.jpg")
+            planned_thumbnail(image, plan, build/"thumbnail.jpg")
 
     check_similarity(manifest["chapters"], history)
     for index, chapter in enumerate(manifest["chapters"]):

@@ -7,9 +7,9 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import classical, classical_live, original_live, proof_retirement
+from . import classical, classical_live, original_live, proof_retirement, packaging_trial
 from .analytics import PACIFIC, collect, query, reporting
-from .art import fingerprint, scene, thumbnail
+from .art import fingerprint, scene, planned_thumbnail
 from .editorial import THEMES, choose_duration, choose_theme, plan
 from .media import render
 from .music import MUSIC_VERSION, STYLES
@@ -224,16 +224,20 @@ def job_to_run(state, operation, now, review=None):
         job = {"identifier": identifier, "theme": "focus", "mode": operation, "stage": "planned",
                "plan": {"identifier": identifier, "minutes": 30}, "classical_profile": key,
                "classical_review": classical_backend(key).profile(key)}
+        if key == original_live.KEY and operation == "produce":
+            job["plan"].update(packaging_trial.assign(records, state.data["analytics"].get("first_14_days", {})))
         state.data["jobs"][identifier] = job
         state.save()
         return job
     history = state.data["analytics"]
-    scheduled = [row for row in records if row["stage"] == "scheduled"]
+    scheduled = [row for row in records if row["stage"] == "scheduled" and not row.get("classical_profile")]
     analytics = history.get("first_14_days", {})
     theme = "focus" if operation == "verify" else choose_theme(scheduled, analytics, now.date())
     duration = 30 if operation == "verify" else choose_duration(scheduled, analytics, theme)
     titles = [row["plan"]["title"] for row in records if row.get("plan", {}).get("title")]
     metadata = plan(identifier, theme, duration, titles, history.get("search_terms", ()))
+    if operation == "produce":
+        metadata.update(packaging_trial.assign_jazz_thumbnail(records, analytics, theme))
     job = {"identifier": identifier, "theme": theme, "mode": operation, "stage": "planned", "plan": metadata}
     if review:
         job["music_profile"] = review
@@ -361,7 +365,7 @@ def produce(state, yt, operation, now, work, bank, review, *, resume_only=False,
                 image = scene(metadata["identifier"], 0, metadata["motif"], metadata["palette"])
                 if fingerprint(image)[1] != job["chapters"][0]["pixels"]:
                     raise RuntimeError("Regenerated thumbnail background differs from the approved scene")
-                thumbnail(image, metadata["thumbnail_label"], metadata["minutes"], path/"thumbnail.jpg")
+                planned_thumbnail(image, metadata, path/"thumbnail.jpg")
     else:
         history = [row for row in state.data["jobs"].values() if row is not job and row.get("quality")]
         started = datetime.now(timezone.utc)
@@ -553,7 +557,15 @@ def release_approved(state, yt, now):
 def weekly(state, yt, now):
     reconcile_publications(state, yt, now)
     records = [job for job in state.data["jobs"].values() if job.get("public_confirmed_at")]
-    snapshot = collect(yt, records, now, state.data["analytics"].get("first_14_days", {}))
+    snapshot = collect(yt, records, now, state.data["analytics"].get("first_14_days", {}),
+                       state.data["analytics"].get("first_7_days", {}),
+                       state.data["analytics"].get("daily_reach", {}))
+    snapshot["packaging_comparison"] = {str(days): packaging_trial.group_metrics(records, snapshot[f"first_{days}_days"])
+                                        for days in (7, 14)}
+    snapshot["jazz_thumbnail_comparison"] = {str(days): packaging_trial.jazz_thumbnail_comparison(records, snapshot[f"first_{days}_days"])
+                                             for days in (7, 14)}
+    snapshot["intent_comparison"] = {str(days): packaging_trial.intent_comparison(records, snapshot[f"first_{days}_days"])
+                                     for days in (7, 14)}
     snapshot["production"] = {
         "render_seconds": sum(job.get("production_cost", {}).get("render_seconds", 0)
                               for job in state.data["jobs"].values()
@@ -620,6 +632,8 @@ def main():
         raise RuntimeError("Explicitly confirm the private Studio review before recording approval")
     if args.mode != "show":
         yt = YouTube.from_env(handle=profile.handle if profile else None)
+        if profile and profile.slug == "5am-studio" and yt.expected != "UCMUnU0PuqLxUZ4c7xgFP4Mg":
+            raise RuntimeError("Dedicated 5AM STUDIO channel ID mismatch")
         if args.mode == "check":
             summarize("OAuth is authorized for the intended BGM channel. No video was created.")
             return

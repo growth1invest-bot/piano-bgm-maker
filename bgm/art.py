@@ -102,3 +102,34 @@ def thumbnail(image, label, minutes, path):
 def fingerprint(image):
     grid = np.asarray(image.convert("L").resize((17, 16), Image.Resampling.LANCZOS))
     return np.packbits(grid[:, 1:] > grid[:, :-1]).tobytes().hex(), hashlib.sha256(image.tobytes()).hexdigest()
+
+def intent_thumbnail(image, theme, minutes, path):
+    """High-contrast use-case cover; keep the source scene and duration unchanged."""
+    from .packaging_trial import INTENT_LABELS
+    accents = {"reading":"#F4C994", "morning":"#F8DF91", "focus":"#B8D6F9", "lofi":"#E5B7A1"}
+    cover = image.resize((1280, 720), Image.Resampling.LANCZOS).convert("RGBA")
+    overlay = Image.new("RGBA", cover.size)
+    fade = ImageDraw.Draw(overlay)
+    for x in range(1100):
+        fade.line((x, 0, x, 720), fill=(9, 14, 25, int(235*(1-x/1100)**0.45)))
+    cover = Image.alpha_composite(cover, overlay).convert("RGB")
+    draw = ImageDraw.Draw(cover)
+    accent = accents[theme]
+    label = INTENT_LABELS[theme]
+    font = ImageFont.truetype(FONT, 100)
+    for size in range(100, 45, -2):
+        font = ImageFont.truetype(FONT, size)
+        if draw.textlength(label, font=font) <= 940:
+            break
+    draw.rounded_rectangle((72, 166, 170, 176), radius=5, fill=accent)
+    draw.text((72, 212), label, font=font, fill="#FFFFFF", stroke_width=2, stroke_fill="#141827")
+    draw.text((78, 367), f"{minutes} MIN", font=ImageFont.truetype(FONT, 45), fill=accent)
+    draw.text((78, 598), "5AM STUDIO", font=ImageFont.truetype(FONT, 28), fill="#FFFFFF")
+    cover.save(path, "JPEG", quality=90, optimize=True)
+
+
+def planned_thumbnail(image, plan, path):
+    if plan.get("intent_thumbnail_arm") == "intent-treatment":
+        intent_thumbnail(image, plan["theme"], plan["minutes"], path)
+    else:
+        thumbnail(image, plan["thumbnail_label"], plan["minutes"], path)
