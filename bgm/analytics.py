@@ -63,18 +63,40 @@ def reach(yt, start, end, video_ids):
     return dict(daily), "available" if daily else "awaiting_reports"
 
 
-def collect(yt, records, now, previous):
+def window_reach(daily, start, days):
+    rows = [daily.get((start+timedelta(days=i)).isoformat()) or
+            daily.get((start+timedelta(days=i)).strftime("%Y%m%d")) for i in range(days)]
+    if any(r is None or r.get("impressions") is None for r in rows):
+        return {"impressions": None, "ctr": None}
+    impressions = sum(r["impressions"] for r in rows)
+    if not impressions or any(r["impressions"] and r.get("ctr") is None for r in rows):
+        return {"impressions": impressions, "ctr": None}
+    return {"impressions": impressions,
+            "ctr": sum(r["impressions"]*(r.get("ctr") or 0) for r in rows)/impressions}
+
+
+def collect(yt, records, now, previous, previous7=None, previous_reach=None):
     today = now.astimezone(PACIFIC).date()
     end = today-timedelta(days=3)
     start = end-timedelta(days=6)
     managed = {row["video_id"]: row for row in records}
     current = {}
+    first7 = {}
+    previous7 = previous7 or {}
     for video_id, record in managed.items():
         if not record.get("publish_at"):
             continue
         publish = datetime.fromisoformat(record["publish_at"]).astimezone(PACIFIC).date()
         if publish > end:
             continue
+        end7 = publish+timedelta(days=6)
+        if end7 <= end:
+            if video_id in previous7 and end7 < end-timedelta(days=7):
+                first7[video_id] = previous7[video_id]
+            else:
+                values7 = query(yt, publish, end7, METRICS, filters=f"video=={video_id}")
+                if values7:
+                    first7[video_id] = dict(zip(KEYS, values7[0]))
         start14, end14 = publish, publish+timedelta(days=13)
         if end14 > end:
             continue
@@ -92,17 +114,28 @@ def collect(yt, records, now, previous):
     terms = query(yt, start, end, "views,estimatedMinutesWatched", dimensions="insightTrafficSourceDetail",
                   filters="insightTrafficSourceType==YT_SEARCH", sort="-estimatedMinutesWatched", maxResults=25)
     try:
-        ctr, reach_status = reach(yt, start, end, managed)
+        ctr, reach_status = reach(yt, end-timedelta(days=24), end, managed)
     except (APIError, ValueError, KeyError) as error:
         ctr, reach_status = {}, f"unavailable ({type(error).__name__})"
+    # Keep historical daily reach in encrypted state. Incomplete periods stay unknown.
+    daily = {video: dict(rows) for video, rows in (previous_reach or {}).items() if video in managed}
+    for video, rows in ctr.items():
+        daily.setdefault(video, {}).update(rows)
+    for video, record in managed.items():
+        if not record.get("publish_at"):
+            continue
+        publish = datetime.fromisoformat(record["publish_at"]).astimezone(PACIFIC).date()
+        for days, metrics in ((7, first7), (14, current)):
+            if video in metrics:
+                metrics[video].update(window_reach(daily.get(video, {}), publish, days))
     year = query(yt, end-timedelta(days=364), end, "estimatedMinutesWatched")
     subscribers = yt.channel.get("statistics", {}).get("subscriberCount")
     return {"from": start.isoformat(), "to": end.isoformat(),
             "channel": dict(zip(KEYS, data[0])) if data else None,
             "videos": {row[0]: dict(zip(KEYS, row[1:])) for row in weekly if row[0] in managed},
             "traffic_sources": [{"source": row[0], "views": row[1], "watch_minutes": row[2]} for row in traffic],
-            "search_terms": [row[0] for row in terms], "daily_reach": ctr, "reach_status": reach_status,
+            "search_terms": [row[0] for row in terms], "daily_reach": daily, "reach_status": reach_status,
             "returning_viewers": None, "qualified_public_watch_hours": None,
             "subscriber_count": int(subscribers) if subscribers is not None else None,
             "annual_analytics_watch_minutes": year[0][0] if year else None,
-            "first_14_days": current}
+            "first_7_days": first7, "first_14_days": current}

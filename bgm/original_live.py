@@ -3,8 +3,8 @@
 import os
 import requests
 
-from . import classical, classical_form_review as form
-from .art import fingerprint, scene
+from . import classical, classical_form_review as form, packaging_trial
+from .art import fingerprint, scene, intent_thumbnail
 from .piano import PIANOS, digest, identify
 from .proof_release import check_visibility
 
@@ -140,7 +140,10 @@ def thumbnail(job, path):
     image = picture(job["art_seed"], 0)
     if fingerprint(image)[1] != job["chapters"][0]["pixels"]:
         raise RuntimeError("Regenerated original classical artwork differs")
-    classical.thumbnail(image, "Morning Studies", 30, path)
+    if job["plan"].get("packaging_arm") == packaging_trial.THUMB_READING:
+        intent_thumbnail(image, "reading", 30, path)
+    else:
+        classical.thumbnail(image, "Morning Studies", 30, path)
 
 
 def render(job, out, bank, history):
@@ -195,12 +198,13 @@ def render(job, out, bank, history):
                          "visual": visual, "pixels": pixels,
                          "composition_intervals": form.contour(evidence["upper_voice"])})
         start += seconds
-    classical.thumbnail(picture(seed, 0), "Morning Studies", 30, out/"thumbnail.jpg")
+    if job["plan"].get("packaging_arm") == packaging_trial.THUMB_READING:
+        intent_thumbnail(picture(seed, 0), "reading", 30, out/"thumbnail.jpg")
+    else:
+        classical.thumbnail(picture(seed, 0), "Morning Studies", 30, out/"thumbnail.jpg")
     video_checks = classical.video(out, images, audio, 1800)
     (out/"review.mp4").rename(out/"video.mp4")
-    title = "Morning Studies | 30 min · Original Classical Piano"
-    if not proof:
-        title += f" · {identifier[-10:]}"
+    title = packaging_trial.title(identifier, proof, job["plan"])
     description = ("Original classical piano in twelve connected movements.\n"
                    "読書や作業向けの完全オリジナルピアノ全12楽章。\n"
                    f"Music is digitally generated.\n{piano.credit}\n"
