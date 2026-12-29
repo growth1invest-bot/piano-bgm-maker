@@ -1,6 +1,7 @@
 """Independent approval and Content ID gate for the original Ver.4 piano profile."""
 
 import os
+import hashlib
 import requests
 
 from . import classical, classical_form_review as form
@@ -200,7 +201,12 @@ def render(job, out, bank, history):
     (out/"review.mp4").rename(out/"video.mp4")
     title = "Morning Studies | 30 min · Original Classical Piano"
     if not proof:
-        title += f" · {identifier[-10:]}"
+        # Stable assignment keeps retries in the same experimental arm.
+        variant = hashlib.sha256(identifier.encode("utf-8")).digest()[0] % 2
+        if variant:
+            title = f"Soft Classical Piano for Reading | Morning Studies · 30 Min 読書用ピアノBGM · {identifier[-10:]}"
+        else:
+            title += f" · {identifier[-10:]}"
     description = ("Original classical piano in twelve connected movements.\n"
                    "読書や作業向けの完全オリジナルピアノ全12楽章。\n"
                    f"Music is digitally generated.\n{piano.credit}\n"
